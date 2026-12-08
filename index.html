@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>國文備課系統</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="國文備課">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2f5d8a">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg:#ffffff; --panel:#ffffff; --ink:#1f2933; --muted:#667585; --line:#dce3ec;
+    --accent:#2f5d8a; --accent-soft:#e6eef7; --ok:#2f7a5a; --warn:#b5762b;
+  }
+  *{box-sizing:border-box}
+  button,.btn,nav button{white-space:nowrap}
+  .modebar{flex-wrap:wrap}
+  @media(max-width:1100px){
+    header{flex-wrap:wrap;gap:6px 12px;padding:8px 12px}
+    header h1{font-size:18px;white-space:nowrap}
+    header h1 #buildTag{display:none}
+    nav{order:3;width:100%;overflow-x:auto}
+    .status{margin-left:auto;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+    .status .btn{padding:6px 10px;font-size:13px}
+  }
+  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  header{display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  header h1{font-family:"Noto Serif TC","PMingLiU",serif;font-size:20px;margin:0;color:var(--accent);letter-spacing:2px}
+  nav{display:flex;gap:4px}
+  nav button{background:none;border:none;padding:8px 14px;border-radius:6px;font-size:15px;cursor:pointer;color:var(--muted)}
+  nav button.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .status{margin-left:auto;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block}
+  .dot.ok{background:var(--ok)}
+  button.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--ink)}
+  button.btn:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.danger{color:#a33;border-color:#e6c4c4}
+  main{display:grid;grid-template-columns:340px 1fr;height:calc(100vh - 57px);position:relative}
+  main.side-off{grid-template-columns:1fr}
+  main.side-off .list{display:none}
+  main.side-off #editor{padding-top:44px}
+  #sideToggle{position:absolute;top:8px;left:0;z-index:30;border:1px solid var(--line);border-left:none;background:#fff;color:#4a6280;font-size:12px;padding:6px 8px 6px 6px;border-radius:0 8px 8px 0;cursor:pointer;box-shadow:1px 1px 3px rgba(0,0,0,.12)}
+  #sideToggle:hover{background:#e8eff7}
+  main:not(.side-off) #sideToggle{left:340px}
+  @media print{#sideToggle{display:none}}
+  .list{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+  .filters{padding:8px 10px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line)}
+  .filters .row{display:flex;gap:4px}
+  .filters input,.filters select{padding:3px 6px;font-size:13px;border-radius:5px;min-width:0}
+  .filters .row select{flex:1 1 0}
+  .filters button.btn{padding:3px 10px;font-size:13px}
+  input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+  textarea{resize:vertical;line-height:1.7}
+  textarea.serif{font-family:"Noto Serif TC","PMingLiU",serif;font-size:16px}
+  .items{overflow:auto;flex:1}
+  .item{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+  .item:hover{background:#f4f7fb}
+  .item.sel{background:var(--accent-soft)}
+  .item.coll{background:#f4f7fb}
+  .item.coll.sel{background:var(--accent-soft)}
+  .item.child{padding-left:34px;border-left:3px solid #c5d3e3;background:#ffffff}
+  .item.child.sel{background:var(--accent-soft)}
+  .tog{display:inline-block;width:1.2em;color:var(--accent);cursor:pointer;user-select:none}
+  .tog.sp{color:#c3d0de;cursor:default}
+  .secrow{padding:5px 14px 3px 34px;font-size:12px;color:#5a7f9f;background:#f4f8fc;border-left:3px solid #c5d3e3;border-bottom:1px solid var(--line)}
+  .item .t{font-weight:600}
+  .item .m{font-size:13px;color:var(--muted);margin-top:2px}
+  .editor{overflow:auto;padding:20px 28px}
+  .empty{color:var(--muted);padding:40px;text-align:center}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .grid .wide{grid-column:span 2}
+  .grid .full{grid-column:1/-1}
+  label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  .actions{display:flex;gap:8px;margin:18px 0 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:var(--accent-soft);color:var(--accent);padding:3px 10px;border-radius:12px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+  .chip button{border:none;background:none;color:inherit;cursor:pointer;padding:0;font-size:14px}
+  .tag{font-size:12px;background:#e6ebf1;color:#566573;padding:1px 7px;border-radius:9px;margin-left:4px}
+  .banner{background:#eef4fb;border-bottom:1px solid #d3e0ee;padding:10px 20px;font-size:14px;display:flex;gap:10px;align-items:center}
+  .banner-x{border:none;background:none;font-size:18px;line-height:1;cursor:pointer;color:#4a6a8c;padding:2px 6px;border-radius:4px}.banner-x:hover{background:#dfe9f4}
+  .hidden{display:none!important}
+  .placeholder{padding:60px;text-align:center;color:var(--muted);line-height:2}
+  .muted{color:var(--muted);font-size:13px}
+  @media (max-width:800px){main{grid-template-columns:1fr;height:auto}.list{max-height:45vh}.grid{grid-template-columns:1fr 1fr}main:not(.side-off) #sideToggle{left:auto;right:8px;top:4px;border-radius:8px}}
+
+  /* ---- 閱讀模式（仿課本直排） ---- */
+  .modebar{display:flex;gap:6px;align-items:center;margin-bottom:14px}
+  .modebar .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .modebar .sp{flex:1}
+  .book{background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.06);padding:26px 34px 24px;max-width:1180px;margin:0 auto}
+  .book.is-v{width:max-content;max-width:100%}
+  .kai{font-family:"BiauKai","DFKai-SB","標楷體","Kaiti TC","STKaiti",serif}
+  .nm{color:#d22;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-weight:700;cursor:pointer}
+  .bk-mine{margin-top:18px;background:#f4f7fb;border:1px dashed #b9cde0;border-radius:6px;padding:10px 14px;white-space:pre-wrap;font-size:14px}
+  .bk-empty{color:var(--muted);font-size:14px;padding:10px 0}
+  .note-line{padding:3px 6px;border-radius:4px}
+  .note-line .n{color:#d22;font-weight:700;margin-right:2px}
+  .note-line.hit{background:#cfe2f5}
+  /* 橫排 */
+  .hb-head{text-align:center;padding-bottom:12px;border-bottom:2px solid #5b9bd0;margin-bottom:18px}
+  .hb-title{font-size:32px;letter-spacing:6px;color:#1f2933}
+  .hb-tags{margin-top:6px}
+  .hb-meta{color:var(--muted);font-size:14px;margin-top:4px}
+  .hb-sec{display:flex;align-items:center;gap:10px;color:#2f6d9a;font-weight:700;letter-spacing:3px;font-size:15px;margin:18px 0 8px}
+  .hb-sec::after{content:"";flex:1;border-top:1px solid #cfe0ef}
+  .hb-intro{font-size:15px;line-height:1.9;color:#444;background:#f7fafd;border-radius:6px;padding:10px 16px}
+  .hb-intro p{margin:0 0 4px}
+  .hb-cols{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:30px;align-items:start}
+  .hb-cols.solo{grid-template-columns:minmax(0,1fr)}
+  .hb-text{font-size:23px;line-height:2.1;letter-spacing:.04em;color:#222;max-width:46em}
+  .hb-text p{margin:0 0 .5em;text-indent:2em}
+  .hb-text .nm{font-size:.5em;vertical-align:super;margin:0 1px}
+  .hb-notes{position:sticky;top:0;max-height:calc(100vh - 150px);overflow:auto;border-left:2px dotted #8fc0d8;padding-left:16px;font-size:14px;line-height:1.75}
+  .hb-notes b{font-weight:700}
+  @media (max-width:1150px){.hb-cols{grid-template-columns:minmax(0,1fr)}.hb-notes{position:static;max-height:none;border-left:none;border-top:2px dotted #8fc0d8;padding:12px 0 0}}
+  /* 直排 */
+  .vb{writing-mode:vertical-rl;text-orientation:mixed;max-width:100%;width:max-content;margin:0 0 0 auto;overflow-x:auto;overflow-y:hidden;color:#222;padding-bottom:6px}
+  .vb p{margin:0;text-indent:2em}
+  .vb .v-title{font-size:32px;letter-spacing:.3em;margin-left:.5em;color:#1f2933;font-weight:700}
+  .vb .v-meta{font-size:15px;color:var(--muted);margin-left:1.6em;padding-top:2em}
+  .vb .v-label{display:inline-block;background:#5b9bd0;color:#fff;border-radius:12px 0 12px 0;padding:10px 3px;font-size:15px;letter-spacing:.3em;margin-left:.9em;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+  .vb .v-intro{font-size:16px;line-height:1.9;color:#444;margin-left:1.6em}
+  .vb .v-text{font-size:23px;line-height:2.1;letter-spacing:.06em}
+  .vb .v-text .nm{font-size:.5em}
+  .vb.v-notes{margin-top:16px;border-top:2px dotted #8fc0d8;padding-top:12px;font-size:15px;line-height:1.8;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+  .vb.v-notes .note-line{padding:6px 3px}
+  .memberof{margin-top:18px;font-size:13px;color:var(--muted)}
+  .handout{margin-top:22px;border-top:2px solid #c5d3e3;padding-top:8px;line-height:1.8}
+  .handout p{margin:6px 0}.handout ul{margin:4px 0 8px;padding-left:1.4em}
+  .ho-h1{font-size:20px;font-weight:bold;margin:18px 0 6px;color:#2a4a6b}
+  .ho-h2{font-size:17px;font-weight:bold;margin:16px 0 6px;padding-left:8px;border-left:4px solid var(--accent)}
+  .ho-h3{font-size:15px;font-weight:bold;margin:10px 0 4px}
+  .ho-quote,.ho-ref{background:#f4f7fb;border-left:3px solid #b4c6da;padding:6px 12px;margin:6px 0}
+  .ho-ref.kai{font-size:17px}.ho-src{font-size:12px;color:var(--muted);margin-left:6px;font-family:sans-serif}
+  .ho-ref.bad{color:#b33;background:#fdeeee}
+  .ho-q{margin:8px 0 2px}.ho-qn{font-weight:bold;margin-right:4px}
+  .ho-ans{color:#b33;margin:0 0 6px 1.4em;font-size:14px}
+  @media print{.handout{break-before:auto}.ho-q{break-inside:avoid}}
+  .ho-sup{writing-mode:horizontal-tb;position:relative;margin:16px 0 14px;padding:26px 16px 10px;background:#eef5fb;border:1.5px solid #8fb3d6;border-left:5px solid #2f5d8a;border-radius:8px;display:flow-root}
+  .ho-sup-tag{position:absolute;top:-1px;left:-1px;background:#2f5d8a;color:#fff;font-size:12px;letter-spacing:2px;padding:2px 12px 3px;border-radius:7px 0 8px 0;font-weight:bold}
+  .ho-sup .ho-h1:first-of-type,.ho-sup .ho-h2:first-of-type{margin-top:4px}
+  .ho-sup .ho-table td:first-child{background:#e3eef8}
+  @media print{.ho-sup{-webkit-print-color-adjust:exact;print-color-adjust:exact}.ho-sup-tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  .hty-wrap{writing-mode:horizontal-tb;margin:12px 0 16px;padding:4px 0 4px;display:flow-root;border:1px solid #dce3ec;border-radius:8px;background:#ffffff}
+  .hty{font-size:12px;line-height:1.35;color:#333;padding:0 4px;break-inside:avoid}
+  .hty-in{position:relative;margin:0 118px 0 44px}
+  .hty-bar{position:absolute;height:26px;border-radius:13px;background:#c5d3e2;overflow:hidden;display:flex}
+  .hty-seg{height:100%;box-sizing:border-box;border-right:1px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;color:#333;overflow:hidden;white-space:nowrap}
+  .hty-rl{position:absolute;width:76px;margin-left:-38px;text-align:center;font-size:11.5px;line-height:1.35;white-space:nowrap}
+  .hty-rl b{display:block;font-size:12.5px}
+  .hty-rl i{display:block;font-style:normal;color:#777;font-size:11px}
+  .hty-rline{position:absolute;width:0;border-left:1px dashed #bbb}
+  .hty-el{position:absolute;width:100px;padding:0 0 0 7px;box-sizing:border-box}
+  .hty-ey{font-weight:bold;font-size:12px}
+  .hty-et{font-weight:bold;font-size:12.5px;text-wrap:balance}
+  .hty-ed{font-size:11px;color:#666;line-height:1.35;text-wrap:balance}
+  .hty-eline{position:absolute;width:0;border-left:2px solid}
+  .hty-arr{position:absolute;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid}
+  @media print{.hty-wrap{break-inside:avoid}}
+  @media print{.ho-h1,.ho-h2,.ho-h3,.hb-sec,.v-label,.ho-lead{break-after:avoid;page-break-after:avoid}.ho-tw-s{break-inside:avoid;page-break-inside:avoid}}
+  .hts{writing-mode:horizontal-tb;overflow-x:auto;margin:10px 0 14px;padding-bottom:8px;display:flow-root}
+  .hts-row{display:flex;gap:0;width:max-content;min-width:100%}
+  .hts-i{flex:0 0 150px;position:relative;padding:20px 10px 4px 0;border-top:3px solid #9bb3cc}
+  .hts-i::before{content:"";position:absolute;left:0;top:-9px;width:14px;height:14px;border:2px solid #3e5f80;border-radius:50%;background:#fff}
+  .hts-i:last-child{border-top-style:dashed}
+  .hts-w{position:absolute;left:20px;top:-26px;font-size:12px;color:#3e5f80;white-space:nowrap;font-weight:bold}
+  .hts-t{font-weight:bold;font-size:15px;line-height:1.4}
+  .hts-s{font-size:13px;color:#2f5d8a;font-weight:bold;margin:1px 0 3px}
+  .hts-d{font-size:12.5px;line-height:1.55;color:#444}
+  .hts{padding-top:26px}
+  @media print{.hts{overflow:visible}.hts-row{width:auto;flex-wrap:wrap;row-gap:30px}.hts-i{flex:0 0 25%;break-inside:avoid}}
+  .ho-tw{overflow-x:auto;margin:8px 0}
+  .ho-table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:14.5px;line-height:1.6}
+  .ho-table th{background:#e6eef7;text-align:left;padding:6px 8px;border:1px solid #c5d3e3}
+  .ho-table td{padding:6px 8px;border:1px solid #dce3ec;vertical-align:top}
+  .ho-table th:first-child,.ho-table td:first-child{width:22%}
+  .ho-table td:first-child{font-weight:bold;background:#f4f7fb;min-width:5.5em}
+  @media print{.ho-table{font-size:12px}.ho-table tr{break-inside:avoid}}
+  .fig{margin:10px auto;text-align:center;max-width:440px}
+  .fig.fr,.fig.fl{max-width:270px;width:42%;margin:4px 0 8px}
+  .fig.fr{float:right;clear:right;margin-left:16px}.fig.fl{float:left;clear:left;margin-right:16px}
+  .hb-basics,.handout,.hb-intro,.ho-tw{display:flow-root}
+  @media(max-width:700px){.fig.fr,.fig.fl{float:none;margin:10px auto;width:auto}}
+  .hb-basics .ho-h2{margin-top:6px}
+  .fig img{max-width:100%;border:1px solid #dce3ec;border-radius:4px;background:#fff}
+  .fig figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+  .fig-miss{display:none;color:#b33;font-size:13px;padding:8px;border:1px dashed #d99}
+  .fig.broken img{display:none}.fig.broken .fig-miss{display:block}
+  .v-intro .fig,.v-main .fig{writing-mode:horizontal-tb}
+  @media print{.fig{break-inside:avoid}}
+  .toc{max-width:860px;margin:0 auto}
+  .toc-head{display:flex;align-items:center;justify-content:space-between}.toc-head h2{margin:6px 0}
+  .toc-g{margin:14px 0 6px}
+  .toc-gh{font-weight:bold;font-size:17px;border-bottom:2px solid #c5d3e3;padding:4px 0;margin-bottom:4px}
+  .toc-c{font-weight:normal;font-size:12px;color:var(--muted);margin-left:8px}
+  .toc-row{display:flex;align-items:baseline;gap:6px;padding:3px 4px;border-bottom:1px dotted #dce3ec;flex-wrap:wrap}
+  .toc-row.child{padding-left:30px;font-size:14px}
+  .toc-n{min-width:26px;color:var(--muted);font-size:13px}
+  .toc-row a{color:inherit;text-decoration:none;font-weight:500}.toc-row a:hover{color:var(--accent)}
+  .toc-m{color:var(--muted);font-size:13px}
+  @media print{.toc-head .btn{display:none}.toc-row{break-inside:avoid}}
+  .tl{position:relative;margin:8px 0 8px 8px;padding-left:26px;border-left:2px dotted #8593a3}
+  .tl-i{position:relative;margin:0 0 18px}
+  .tl-i::before{content:"";position:absolute;left:-35px;top:3px;width:14px;height:14px;border:2px solid #555;border-radius:50%;background:#fff}
+  .tl-t{font-weight:bold;font-size:16px}
+  .tl-w{font-style:italic;font-size:13px;color:var(--muted);margin:2px 0}
+  .tl-d{white-space:pre-wrap;line-height:1.7}
+  .au-top{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #c8dcec}
+  .au-name{font-size:30px;font-weight:bold;letter-spacing:.12em;color:#223142;font-family:"DFKai-SB","BiauKai","標楷體",serif;line-height:1.3}
+  .au-info{font-size:15px;color:#3a4f66;margin-top:2px}.au-al{font-size:14px;color:var(--muted);margin-top:2px}
+  .au-top a{display:inline-block;margin-top:4px}
+  .au-free p{margin:4px 0}
+  .au-evh{font-weight:bold;font-size:16px;color:#223142;margin:14px 0 6px;padding-left:8px;border-left:4px solid var(--accent)}
+  .tl-2{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}
+  @media(max-width:900px){.tl-2{grid-template-columns:1fr}}
+  .au-tl summary{cursor:pointer;color:var(--accent);font-size:14px;margin-top:6px}
+  .au-card a{color:var(--accent);text-decoration:none;font-size:13px;white-space:nowrap}
+  .memberof a,.c-map a,.c-open{color:var(--accent);text-decoration:none}
+  .book.coll.is-v{width:auto}
+  .c-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .c-map-sec{border:1px solid #d3e3f1;border-radius:8px;padding:10px 12px;background:#fafcfe}
+  .c-map-h a{font-weight:700;color:#4f7d22}
+  .c-map-h span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .c-map ol{margin:8px 0 0;padding-left:1.6em;font-size:14px;line-height:1.9}
+  .c-src{color:var(--muted);font-size:.85em;margin-left:4px}
+  .c-tag{display:block;color:#666;font-size:12.5px;line-height:1.4;margin-bottom:3px}
+  .c-miss{color:#c33;font-size:12px;margin-left:6px}
+  .c-sec{margin-top:30px}
+  .c-sec-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:3px double #5b9bd0;padding-bottom:6px}
+  .c-sec-no{font-size:26px;letter-spacing:3px;color:#245a85;font-weight:700}
+  .c-sec-sub{color:var(--muted);font-size:14px}
+  .c-item{margin:22px 0 8px;padding-bottom:16px;border-bottom:1px dashed var(--line)}
+  .c-item:last-child{border-bottom:none}
+  .c-item-h{display:flex;align-items:center;gap:6px;font-size:23px;color:#1f2933;margin-bottom:8px}
+  .c-item-h .c-src{font-size:15px}
+  .c-no{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:6px;background:#d8e8f6;color:#245a85;font-size:17px;font-weight:700;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;margin-right:4px}
+  .c-open{margin-left:auto;font-size:13px;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+  .c-zhi{font-size:14.5px;color:#444;margin:0 0 10px}
+  .c-zhi span{display:inline-block;background:#d9822b;color:#fff;border-radius:4px;padding:0 6px;margin-right:8px;font-size:13px}
+  .coll .hb-cols{margin-top:4px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .seg button{border:none;background:var(--panel);padding:6px 12px;cursor:pointer;font-size:14px;color:var(--muted)}
+  .seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  @media print{
+    header,.list,.modebar,.banner,.actions,.editor>h4,.editor>.chips,.editor>p.muted{display:none!important}
+    main{display:block!important;height:auto!important}
+    .editor{padding:0!important;overflow:visible!important}
+    .book{border:none;box-shadow:none;max-width:none;padding:0}
+    .vb{overflow:visible;height:auto!important;max-height:24em}
+    .hb-notes{position:static;max-height:none}
+    /* 列印：不要有捲軸、表格與圖不被切破、標題不落單 */
+    .book,.book *{overflow:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .vb{max-height:none!important}
+    .ho-tw{display:block;overflow:visible!important;margin:6px 0}
+    .ho-table{table-layout:auto;width:100%;font-size:12px;page-break-inside:auto}
+    .ho-table thead{display:table-header-group}
+    .ho-table tr,.ho-table td,.ho-table th{break-inside:avoid;page-break-inside:avoid}
+    .ho-h1,.ho-h2,.ho-h3,.hb-sec,.au-evh,.v-label{break-after:avoid;page-break-after:avoid}
+    .fig,figure,.tl-i,.note-line,.ho-quote,.ho-q,.ho-ans,.ho-ref,.bk-mine,.au-top{break-inside:avoid;page-break-inside:avoid}
+    .hb-head,.hb-title{break-after:avoid}
+    p,li,.tl-d{orphans:3;widows:3}
+    .hb-text p{break-inside:auto}
+    .hb-intro,.au-card{background:none!important}
+    .hb-cols{display:block!important}
+    .hb-notes{border-left:none;border-top:2px dotted #8fc0d8;padding:10px 0 0;margin-top:14px;column-count:2;column-gap:24px}
+    .tl-2{display:block;column-count:2;column-gap:28px}
+    .tl-2 .tl{margin-bottom:0}
+    .fig.fr,.fig.fl{float:none!important;width:auto;max-width:260px;margin:6px auto}
+  }
+  @page{size:A4;margin:14mm 12mm}
+</style>
+</head>
+<body>
+<header>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-q</span></h1>
+  <nav>
+    <button data-tab="texts" class="active">課文庫</button>
+    <button data-tab="authors">作者</button>
+    <button data-tab="materials">教材庫</button>
+    <button data-tab="students">學生</button>
+    <button data-tab="schedule">課表</button>
+  </nav>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">尚未連結資料夾</span>
+    <button class="btn" id="connectBtn">選擇「家教」資料夾</button>
+    <button class="btn" id="importBtn" title="從 JSON 檔匯入課文。已有的同名同作者課文會略過；匯入檔標明要更新或刪除的才會更動（刪除前會先問）">匯入課文</button>
+    <button class="btn" id="exportBtn" title="把全部資料（課文、作者、學生…）存成一個備份檔，可放進 OneDrive 或用「檔案」App 保存">匯出備份</button>
+    <button class="btn" id="restoreBtn" title="用備份檔還原全部資料（會取代這台裝置上現有的資料，還原前會先問）">匯入備份</button>
+    <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+  </div>
+</header>
+<div class="banner hidden" id="banner"></div>
+<main id="mainWrap">
+  <button id="sideToggle" title="收合／展開左側選單"></button>
+  <section class="list">
+    <div class="filters" id="filters"></div>
+    <div class="items" id="items"></div>
+  </section>
+  <section class="editor" id="editor"></section>
+</main>
+
+<script>
+(function(){const m=()=>document.getElementById("mainWrap"),b=()=>document.getElementById("sideToggle");
+  function apply(off){m().classList.toggle("side-off",off);b().textContent=off?"▶ 選單":"◀ 收合";localStorage.setItem("jiajiao-side-off",off?"1":"0");}
+  window.addEventListener("DOMContentLoaded",()=>{apply(localStorage.getItem("jiajiao-side-off")==="1"||(localStorage.getItem("jiajiao-side-off")===null&&window.innerWidth<1000));b().onclick=()=>apply(!m().classList.contains("side-off"));});})();
+const GRADES=["國一","國二","國三","高一","高二","高三"];
+const CATEGORIES=["辭賦","樂府詩","古體詩","近體詩","詞","曲","書信","奏議","史傳","史論","論說","寓言","小說"];
+const MAT_TYPES=["講義","學習單","考卷","補充閱讀","其他"];
+const DATA_FILE="家教資料.json";
+const FILE_DIR="教材檔案";
+const LS_KEY="jiajiao-data-backup";
+
+let db={version:1,students:[],texts:[],authors:[],materials:[],lessons:[]};
+let dirHandle=null;
+let textMode="read";
+let evEdit=false;
+let stuView=localStorage.getItem("jiajiao-stu")==="1";
+let readLayout=localStorage.getItem("jiajiao-read-layout")||"h";
+let tab="texts", selId=null, filter={q:"",grade:"",type:"",tag:"",cat:"",sort:"era"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+const fsSupported="showDirectoryPicker" in window;
+
+/* ---------- 儲存 ---------- */
+// 記住上次選的資料夾（存在瀏覽器的 IndexedDB）
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("jiajiao",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function kvSet(k,v){const d=await idb();return new Promise(r=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=r;});}
+async function kvGet(k){const d=await idb();return new Promise(r=>{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);});}
+
+function setStatus(ok,text){$("#dot").classList.toggle("ok",ok);$("#statusText").textContent=text;}
+
+async function connect(handle){
+  dirHandle=handle;
+  try{
+    const fh=await dirHandle.getFileHandle(DATA_FILE,{create:false});
+    const txt=await (await fh.getFile()).text();
+    db=normalize(JSON.parse(txt));
+  }catch(e){
+    if(e.name==="NotFoundError"){ // 第一次使用：建立資料檔（若瀏覽器有舊資料就帶過去）
+      const backup=localStorage.getItem(LS_KEY);
+      if(backup){try{db=normalize(JSON.parse(backup));}catch{}}
+      await save();
+    }else{alert("讀取資料檔失敗："+e.message);return;}
+  }
+  await kvSet("dir",dirHandle);
+  $("#connectBtn").classList.add("hidden");$("#banner").classList.add("hidden");
+  setStatus(true,"已連結：「"+dirHandle.name+"」資料夾，自動存檔");
+  render();
+}
+function normalize(d){return {version:1,students:d.students||[],texts:d.texts||[],authors:d.authors||[],materials:d.materials||[],lessons:d.lessons||[]};}
+
+let saveTimer=null;
+function save(){
+  localStorage.setItem(LS_KEY,JSON.stringify(db));
+  if(!dirHandle) return Promise.resolve();
+  clearTimeout(saveTimer);
+  return new Promise(res=>{saveTimer=setTimeout(async()=>{
+    try{
+      const fh=await dirHandle.getFileHandle(DATA_FILE,{create:true});
+      const w=await fh.createWritable();await w.write(JSON.stringify(db,null,1));await w.close();
+      setStatus(true,"已存檔 "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"}));
+    }catch(e){setStatus(false,"存檔失敗："+e.message);}
+    res();
+  },300);});
+}
+
+if(/^https?:$/.test(location.protocol)&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+async function startup(){
+  if(!fsSupported){
+    showBanner("這個瀏覽器（iPad／手機）不能直接存到資料夾，資料會存在這台裝置的瀏覽器裡。請按 Safari 的「分享」→「加入主畫面」，之後從主畫面圖示開啟；資料用右上角「匯出備份」「匯入備份」和電腦搬移。");
+    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+    $("#connectBtn").classList.add("hidden");
+    const b=localStorage.getItem(LS_KEY);if(b)db=normalize(JSON.parse(b));
+    setStatus(false,"暫存在瀏覽器");render();return;
+  }
+  const b=localStorage.getItem(LS_KEY);if(b){try{db=normalize(JSON.parse(b));}catch{}}
+  const saved=await kvGet("dir").catch(()=>null);
+  if(saved){
+    if((await saved.queryPermission({mode:"readwrite"}))==="granted"){await connect(saved);return;}
+    showBanner('要繼續使用「'+esc(saved.name)+'」資料夾裡的資料嗎？ <button class="btn primary" id="resumeBtn">繼續使用</button>');
+    $("#resumeBtn").onclick=async()=>{if((await saved.requestPermission({mode:"readwrite"}))==="granted")await connect(saved);};
+  }else{
+    showBanner("第一次使用：請按右上角「選擇『家教』資料夾」，資料會存成資料夾裡的「家教資料.json」。");
+  }
+  render();
+}
+function showBanner(html){const b=$("#banner");const k=html.includes("<button")?null:"bannerClosed:"+html;try{if(k&&localStorage.getItem(k))return;}catch(e){}
+  b.innerHTML='<span style="flex:1">'+html+'</span><button type="button" class="banner-x" title="關閉提示（之後不再顯示）" aria-label="關閉提示">✕</button>';
+  b.querySelector(".banner-x").onclick=()=>{b.classList.add("hidden");try{if(k)localStorage.setItem(k,"1");}catch(e){}};
+  b.classList.remove("hidden");}
+$("#connectBtn").onclick=async()=>{
+  try{const h=await window.showDirectoryPicker({mode:"readwrite",id:"jiajiao"});await connect(h);}catch(e){if(e.name!=="AbortError")alert(e.message);}
+};
+
+/* ---------- 附件 ---------- */
+async function saveAttachment(file){
+  const dir=await dirHandle.getDirectoryHandle(FILE_DIR,{create:true});
+  let name=file.name, n=1;
+  while(true){try{await dir.getFileHandle(name);const dot=file.name.lastIndexOf(".");name=dot>0?file.name.slice(0,dot)+"("+(++n)+")"+file.name.slice(dot):file.name+"("+(++n)+")";}catch{break;}}
+  const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(file);await w.close();
+  return name;
+}
+async function openAttachment(name){
+  try{
+    const dir=await dirHandle.getDirectoryHandle(FILE_DIR);const f=await (await dir.getFileHandle(name)).getFile();
+    const url=URL.createObjectURL(f);const a=document.createElement("a");a.href=url;
+    if(/\.(pdf|png|jpe?g|gif|txt)$/i.test(name)){a.target="_blank";}else{a.download=name;}
+    a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(e){alert("找不到檔案："+name);}
+}
+
+/* ---------- 畫面 ---------- */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
+  tab=b.dataset.tab;selId=null;filter={q:"",grade:"",type:"",tag:"",cat:"",sort:filter&&filter.sort||"era"};render();
+});
+
+const opts=(arr,v,blank)=>(blank!==undefined?`<option value="">${blank}</option>`:"")+arr.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
+const textLabel=t=>t?`${t.title}${t.author?"（"+t.author+"）":""}`:"(已刪除的課文)";
+
+function render(){renderFilters();renderList();renderEditor();}
+
+function renderFilters(){
+  const f=$("#filters");
+  if(tab==="schedule"){f.innerHTML="";return;}
+  const addLabel={texts:"＋ 新增課文",authors:"＋ 新增作者",materials:"＋ 新增教材",students:"＋ 新增學生"}[tab];
+  f.innerHTML=`<input id="q" placeholder="搜尋…" value="${esc(filter.q)}">
+    <div class="row">${tab==="texts"||tab==="materials"?`<select id="fg">${opts(GRADES,filter.grade,"全部年級")}</select>`:""}
+    ${tab==="materials"?`<select id="ft">${opts(MAT_TYPES,filter.type,"全部類型")}</select>`:""}
+    ${tab==="texts"?`<select id="fsort" title="排序"><option value="era" ${filter.sort==="era"?"selected":""}>時代</option><option value="grade" ${filter.sort==="grade"?"selected":""}>年級冊次</option></select><select id="ftag" title="標籤">${opts(allTextTags(),filter.tag,"全部標籤")}</select><select id="fcat" title="分類">${opts(CATEGORIES.concat(["(未分類)"]),filter.cat,"全部分類")}</select>`:""}</div>
+    <button class="btn primary" id="addBtn">${addLabel}</button>${tab==="texts"?`<button class="btn" id="tocBtn" title="依分類與成文時間排列的目錄">📑 目錄</button>`:""}${tab==="authors"?`<button class="btn" id="fillAuthorsBtn" title="把課文庫裡出現的作者，還沒有資料的都建一筆空白的">從課文庫補上作者</button>`:""}`;
+  $("#q").oninput=e=>{filter.q=e.target.value;renderList();};
+  if($("#fg"))$("#fg").onchange=e=>{filter.grade=e.target.value;renderList();};
+  if($("#ft"))$("#ft").onchange=e=>{filter.type=e.target.value;renderList();};
+  if($("#fsort"))$("#fsort").onchange=e=>{filter.sort=e.target.value;renderList();};
+  if($("#ftag"))$("#ftag").onchange=e=>{filter.tag=e.target.value;renderList();};
+  if($("#fcat"))$("#fcat").onchange=e=>{filter.cat=e.target.value;renderList();};
+  $("#addBtn").onclick=addNew;
+  if($("#tocBtn"))$("#tocBtn").onclick=()=>{selId=null;renderList();renderEditor();$("#editor").scrollTop=0;};
+  if($("#fillAuthorsBtn"))$("#fillAuthorsBtn").onclick=()=>{
+    const names=[...new Set(db.texts.filter(t=>!(t.structure||"").trim()).map(t=>(t.author||"").trim()).filter(n=>n&&!/佚名|不詳|無名/.test(n)))];
+    let n=0;names.forEach(nm=>{if(!findAuthor(nm)){db.authors.push(blankAuthor(nm));n++;}});
+    if(n)save();renderList();alert(n?"新增了 "+n+" 位作者（資料是空白的，點進去填寫）。":"課文庫裡的作者都已經有資料了。");
+  };
+}
+/* ---------- 作者 ---------- */
+const AUTHOR_FIELDS=["name","zi","hao","life","birthplace","aliases","free","events"];
+function blankAuthor(name){return {id:uid(),name:name||"",zi:"",hao:"",life:"",birthplace:"",aliases:"",free:"",events:"",updatedAt:Date.now()};}
+/* 生平大事記：每筆用空行隔開；第1行標題、第2行時間、其餘為說明 */
+function parseEvents(src){
+  return String(src||"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>b.split("\n").map(l=>l.trim()).filter(Boolean)).filter(b=>b.length)
+    .map(b=>({title:b[0],when:b[1]||"",desc:b.slice(2).join("\n")}));
+}
+function timelineHTML(src,two){
+  const ev=parseEvents(src);if(!ev.length)return "";
+  const one=list=>`<div class="tl">${list.map(e=>`<div class="tl-i"><div class="tl-t">${esc(e.title)}</div>${e.when?`<div class="tl-w">${esc(e.when)}</div>`:""}${e.desc?`<div class="tl-d">${esc(e.desc)}</div>`:""}</div>`).join("")}</div>`;
+  if(!two||ev.length<4)return one(ev);
+  const k=Math.ceil(ev.length/2);
+  return `<div class="tl-2">${one(ev.slice(0,k))}${one(ev.slice(k))}</div>`;
+}
+function authorNames(a){return [a.name].concat(tagList(a.aliases)).map(n=>String(n||"").trim()).filter(Boolean);}
+function findAuthor(name){name=String(name||"").trim();if(!name)return null;
+  const bare=name.replace(/[（(][^）)]*[）)]/g,"").trim();
+  for(const n of [name,bare]){if(!n)continue;
+    const a=db.authors.find(a=>(a.name||"").trim()===n)||db.authors.find(a=>authorNames(a).includes(n));if(a)return a;}
+  // 「孟軻及其弟子編纂」這類寫法：找包含在裡面、最長的姓名或稱呼
+  let best=null,bl=1;db.authors.forEach(a=>authorNames(a).forEach(n=>{if(n.length>bl&&bare.includes(n)){best=a;bl=n.length;}}));
+  return best;}
+function authorTexts(a){return db.texts.filter(t=>(t.author||"").trim()&&findAuthor(t.author)===a);}
+function authorEra(a){const ts=authorTexts(a);return ts.length?Math.min(...ts.map(t=>eraIdx(t.era))):99;}
+function authorHead(a){
+  const parts=[];if(a.zi)parts.push("字"+a.zi);if(a.hao)parts.push("號"+a.hao);
+  const info=[parts.join("　"),a.life,a.birthplace&&a.birthplace+(/人$|[，,；;]|生於|祖籍/.test(a.birthplace)?"":"人")].filter(Boolean).map(esc).join("　｜　");
+  const al=tagList(a.aliases).length?`<div class="au-al">又稱：${esc(tagList(a.aliases).join("、"))}</div>`:"";
+  return `<div class="au-name">${esc(a.name||"")}</div>${info?`<div class="au-info">${info}</div>`:""}${al}`;
+}
+function authorLine(a){
+  const parts=[];
+  if(a.zi)parts.push("字"+a.zi);if(a.hao)parts.push("號"+a.hao);
+  let s=esc(a.name||"")+(parts.length?"，"+esc(parts.join("，")):"")+"。";
+  if(a.life)s+=esc(a.life)+"。";
+  if(a.birthplace)s+=esc(a.birthplace)+(/人$|[，,；;]|生於|祖籍/.test(a.birthplace)?"":"人")+"。";
+  if(a.aliases)s+="又稱："+esc(tagList(a.aliases).join("、"))+"。";
+  return s;
+}
+function authorCardHTML(x,vertical){
+  const a=findAuthor(x.author);if(!a)return "";
+  const free=(a.free||"").trim();
+  if(vertical)return `<div class="v-label">作者</div><div class="v-intro"><p>${authorLine(a)}</p>${free?paraHTML(free):""}</div>`;
+  const tl=timelineHTML(a.events,true);
+  return `<div class="hb-sec">作者</div><div class="hb-intro au-card"><div class="au-top">${authorHead(a)}<a href="#" data-open-author="${a.id}">作者資料 ›</a></div>${free?`<div class="au-free">${paraHTML(free)}</div>`:""}${tl?`<div class="au-evh">生平大事記</div>${tl}`:""}</div>`;
+}
+function gotoTab(t,id){tab=t;selId=id;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));render();$("#editor").scrollTop=0;}
+
+function collection(){return {texts:db.texts,authors:db.authors,materials:db.materials,students:db.students}[tab];}
+
+function sortTexts(a,b){
+  const g=GRADES.indexOf(a.grade)-GRADES.indexOf(b.grade);if(g)return g;
+  const v=(+a.volume||99)-(+b.volume||99);if(v)return v;
+  return (+a.lessonNo||99)-(+b.lessonNo||99);
+}
+
+const ERA_ORDER=["先秦","秦","漢","魏晉南北朝","隋","唐","五代","宋","遼金","元","明","清","臺灣古典","民國","現代"];
+function eraIdx(e){e=String(e||"");const i=ERA_ORDER.findIndex(n=>e===n||e.startsWith(n)||e.includes(n));
+  if(i>=0)return i;
+  if(/周|春秋|戰國/.test(e))return 0;if(/西漢|東漢|兩漢/.test(e))return 2;if(/三國|魏|晉|南朝|北朝|南北/.test(e))return 3;if(/北宋|南宋/.test(e))return 7;if(/日治|臺灣|台灣/.test(e))return 12;
+  return 99;}
+function cmpText(a,b){
+  if(filter.sort==="grade")return sortTexts(a,b)||(db.texts.indexOf(a)-db.texts.indexOf(b));
+  return eraIdx(a.era)-eraIdx(b.era)||(db.texts.indexOf(a)-db.texts.indexOf(b));
+}
+function tagList(v){return String(v||"").split(/[,，、]/).map(t=>t.trim()).filter(Boolean);}
+function allTextTags(){const set=new Set();db.texts.forEach(t=>tagList(t.tags).forEach(g=>set.add(g)));return [...set];}
+function renderList(){
+  const el=$("#items");
+  if(tab==="schedule"){el.innerHTML="";return;}
+  const q=filter.q.trim().toLowerCase();
+  let list=collection().filter(x=>{
+    if(filter.grade&&x.grade!==filter.grade)return false;
+    if(filter.type&&x.type!==filter.type)return false;
+    if(tab==="texts"&&filter.tag&&!tagList(x.tags).includes(filter.tag))return false;
+    if(tab==="texts"&&filter.cat&&(filter.cat==="(未分類)"?!!(x.category||"").trim():(x.category||"")!==filter.cat))return false;
+    if(!q)return true;
+    return Object.values(x).some(v=>typeof v==="string"&&v.toLowerCase().includes(q));
+  });
+  if(tab==="texts")list.sort(cmpText);
+  else if(tab==="materials")list.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  else if(tab==="authors")list.sort((a,b)=>authorEra(a)-authorEra(b)||(a.name||"").localeCompare(b.name||"","zh-Hant"));
+  if(tab==="texts"){renderTextTree(el,list);return;}
+  if(!list.length){el.innerHTML=`<div class="empty">${collection().length?"找不到符合的項目":"還沒有資料，按上面的按鈕新增"}</div>`;return;}
+  el.innerHTML=list.map(x=>{
+    let t,m;
+    if(tab==="materials"){t=(x.title||"(未命名)")+`<span class="tag">${esc(x.type)}</span>`;m=[x.grade,(x.textIds||[]).map(id=>db.texts.find(tt=>tt.id===id)?.title).filter(Boolean).join("、"),(x.files||[]).length?"📎"+x.files.length:""].filter(Boolean).join("・");}
+    else if(tab==="authors"){t=esc(x.name||"(未命名)");const ts=authorTexts(x);m=[x.zi&&"字"+x.zi,x.life,ts.length?ts.length+" 篇":""].filter(Boolean).join("・");}
+    else{t=esc(x.name||"(未命名)");m=[x.grade,x.edition].filter(Boolean).join("・");}
+    return `<div class="item ${x.id===selId?"sel":""}" data-id="${x.id}"><div class="t">${t}</div><div class="m">${esc(m)}</div></div>`;
+  }).join("");
+  el.querySelectorAll(".item").forEach(d=>d.onclick=()=>{selId=d.dataset.id;renderList();renderEditor();});
+}
+/* ---------- 課文清單：合輯在上、成員收在底下 ---------- */
+const openColl=new Set();
+function collMembers(c){
+  const out=[];
+  parseStructure(c.structure).forEach(sec=>sec.items.forEach(it=>{const t=findText(it.title,c);if(t&&!out.some(o=>o.t===t))out.push({t,sec:sec.title});}));
+  return out;
+}
+function textItemHTML(x,child,secLabel){
+  const cs=(x.structure||"").trim();
+  const tags=tagList(x.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("");
+  const m=[x.author,x.era,x.category,x.grade,x.volume&&"第"+x.volume+"冊",x.lessonNo&&"第"+x.lessonNo+"課"].filter(Boolean).join("・");
+  const kids=cs?collMembers(x).length:0;
+  const tog=cs?`<span class="tog" data-tog="${x.id}">${openColl.has(x.id)?"▾":"▸"}</span>`:(child?`<span class="tog sp">・</span>`:"");
+  return `<div class="item ${child?"child":""} ${cs?"coll":""} ${x.id===selId?"sel":""}" data-id="${x.id}"><div class="t">${tog}${cs?"📚 ":""}${esc(x.title||"(未命名)")}${(x.handout||"").trim()?' <span title="已有教材內容">📝</span>':""}${tags}</div><div class="m">${cs?`合輯 ${kids} 篇${m?"・":""}`:""}${esc(m)}</div></div>`;
+}
+function renderTextTree(el,list){
+  const filtering=!!(filter.q.trim()||filter.grade||filter.tag||filter.cat);
+  const colls=db.texts.filter(x=>(x.structure||"").trim());
+  const memberOf=new Map();
+  colls.forEach(c=>collMembers(c).forEach(o=>memberOf.set(o.t.id,true)));
+  const inList=new Set(list.map(x=>x.id));
+  // 選到的成員所屬合輯自動展開
+  if(selId)colls.forEach(c=>{if(collMembers(c).some(o=>o.t.id===selId))openColl.add(c.id);});
+  const rows=[];
+  const shown=new Set();
+  const rep=x=>{if((x.structure||"").trim()){const m=collMembers(x);if(m.length)return m.reduce((a,o)=>db.texts.indexOf(o.t)<db.texts.indexOf(a)?o.t:a,m[0].t);}return x;};
+  const top=db.texts.filter(x=>(x.structure||"").trim()||!memberOf.has(x.id)).sort((a,b)=>{const ra=rep(a),rb=rep(b);return cmpText(ra,rb)||(db.texts.indexOf(a)-db.texts.indexOf(b));});
+  top.forEach(x=>{
+    if((x.structure||"").trim()){
+      const mem=collMembers(x);
+      const hit=inList.has(x.id), kids=filtering?mem.filter(o=>inList.has(o.t.id)):mem;
+      if(!hit&&!kids.length)return;
+      rows.push(textItemHTML(x,false));
+      if(openColl.has(x.id)||(filtering&&kids.length)){
+        let last=null;
+        (filtering&&!hit?kids:kids).forEach(o=>{
+          if(o.sec&&o.sec!==last){rows.push(`<div class="secrow">${esc(o.sec)}</div>`);last=o.sec;}
+          rows.push(textItemHTML(o.t,true));
+        });
+      }
+    }else if(inList.has(x.id))rows.push(textItemHTML(x,false));
+  });
+  if(!rows.length){el.innerHTML=`<div class="empty">${db.texts.length?"找不到符合的項目":"還沒有資料，按上面的按鈕新增"}</div>`;return;}
+  el.innerHTML=rows.join("");
+  el.querySelectorAll(".item").forEach(d=>d.onclick=e=>{
+    const tg=e.target.closest("[data-tog]");
+    if(tg){const id=tg.dataset.tog;openColl.has(id)?openColl.delete(id):openColl.add(id);if(id===selId&&!openColl.has(id)){}renderList();e.stopPropagation();return;}
+    selId=d.dataset.id;
+    const c=db.texts.find(t=>t.id===selId);
+    if(c&&(c.structure||"").trim())openColl.add(c.id);
+    renderList();renderEditor();
+  });
+}
+
+function addNew(){
+  const now=Date.now();let x;
+  if(tab==="texts"){textMode="edit";}
+  if(tab==="texts")x={id:uid(),title:"",author:"",era:"",category:filter.cat&&filter.cat!=="(未分類)"?filter.cat:"",genre:"",grade:filter.grade||"",edition:"",volume:"",lessonNo:"",original:"",notes:"",intro:"",myNotes:"",tags:"",year:"",updatedAt:now};
+  else if(tab==="authors")x=blankAuthor("");
+  else if(tab==="materials")x={id:uid(),title:"",type:filter.type||"講義",grade:filter.grade||"",content:"",files:[],textIds:[],tags:"",updatedAt:now};
+  else x={id:uid(),name:"",grade:"",edition:"",note:"",updatedAt:now};
+  collection().push(x);selId=x.id;save();renderList();renderEditor();
+  setTimeout(()=>$("#editor [data-k]")?.focus(),0);
+}
+
+function field(k,label,v,cls="",type="input",extra=""){
+  if(type==="textarea")return `<label class="${cls}">${label}<textarea data-k="${k}" ${extra}>${esc(v)}</textarea></label>`;
+  if(type.startsWith("select:")){const arr=type==="select:grade"?GRADES:type==="select:cat"?CATEGORIES:MAT_TYPES;return `<label class="${cls}">${label}<select data-k="${k}">${opts(arr,v,type==="select:type"?undefined:"—")}</select></label>`;}
+  return `<label class="${cls}">${label}<input data-k="${k}" value="${esc(v)}" ${extra}></label>`;
+}
+
+function renderEditor(){
+  const ed=$("#editor");
+  if(tab==="schedule"){ed.innerHTML=`<div class="placeholder">課表會在第 3 步製作：<br>打開就能看到今天要教誰、哪一科、哪一課、用哪份講義。<br>先把課文和教材放進來吧。</div>`;return;}
+  const x=collection().find(i=>i.id===selId);
+  if(!x&&tab==="texts"){ed.innerHTML=renderTOC();bindTOC(ed);return;}
+  if(!x){ed.innerHTML=`<div class="empty">從左邊選一個項目，或按「新增」。</div>`;return;}
+  let html="";
+  if(tab==="texts"){
+    html=`<div class="modebar"><button class="btn ${textMode==="read"?"on":""}" data-mode="read">📖 閱讀</button><button class="btn ${textMode==="edit"?"on":""}" data-mode="edit">✏️ 編輯</button><span class="sp"></span>${textMode==="read"?`<span class="seg"><button data-lay="h" class="${readLayout==="h"?"on":""}">橫排</button><button data-lay="v" class="${readLayout==="v"?"on":""}">直排</button></span> <span class="seg" title="學生版會隱藏答案和我的重點筆記"><button data-stu="0" class="${stuView?"":"on"}">教師版</button><button data-stu="1" class="${stuView?"on":""}">學生版</button></span> <button class="btn" id="printBtn">列印</button>`:""}</div>`;
+    if(textMode==="read"){
+      ed.innerHTML=html+renderBook(x);
+      ed.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{textMode=b.dataset.mode;renderEditor();});
+      $("#printBtn").onclick=()=>window.print();
+      ed.querySelectorAll("[data-lay]").forEach(b=>b.onclick=()=>{readLayout=b.dataset.lay;localStorage.setItem("jiajiao-read-layout",readLayout);renderEditor();});
+      ed.querySelectorAll("[data-stu]").forEach(b=>b.onclick=()=>{stuView=b.dataset.stu==="1";localStorage.setItem("jiajiao-stu",stuView?"1":"0");renderEditor();});
+      bindBook(ed);
+      return;
+    }
+    html+=`<div class="grid">
+      ${field("title","篇名",x.title,"wide")}${field("author","作者",x.author)}${field("era","朝代",x.era,"","input",'placeholder="如：唐、宋、現代"')}
+      ${field("category","分類",x.category||"","","select:cat")}${field("genre","文體",x.genre,"","input",'placeholder="如：散文、古詩、論說"')}${field("grade","年級",x.grade,"","select:grade")}
+      ${field("year","寫作年份（可寫「約」「一說」）",x.year||"","full","input",'placeholder="如：227年（蜀漢建興五年）"')}
+      ${field("tags","標籤（用逗號分隔）",x.tags||"","full","input",'placeholder="如：古文核心15, 古文15+"')}
+      ${field("edition","版本",x.edition,"","input",'placeholder="翰林、南一…"')}
+      <div class="row" style="display:flex;gap:8px">${field("volume","冊次",x.volume,"","input",'type="number" min="1"')}${field("lessonNo","課次",x.lessonNo,"","input",'type="number" min="1"')}</div>
+      ${field("structure","合輯結構（選填：這一課由多篇組成時填寫，格式見下方說明）",x.structure||"","full","textarea",'rows="8" placeholder="一、情愛與追尋（男女婚戀與理想寄託）\n・〈關雎〉（周南）── 思慕與禮節\n・〈桃夭〉（周南）── 新婚與祝頌\n二、親恩與離亂（人倫孝道與征戍悲歌）\n・〈蓼莪〉（小雅）── 報親之慟"')}
+      <p class="muted full" style="margin:-6px 0 4px;font-size:13px">合輯說明：沒有「〈 〉」的行是「章」的標題；有「〈篇名〉」的行是該章底下的一篇，會自動從課文庫找同名課文的原文與註釋；「（ ）」寫出處，「──」後面寫章旨。合輯本身的「原文」欄可以留空。</p>
+      ${field("original","原文",x.original,"full","textarea",'class="serif" rows="12"')}
+      ${field("notes","註釋",x.notes,"full","textarea",'rows="8"')}
+      ${field("intro","題解與作者介紹",x.intro,"full","textarea",'rows="6"')}
+      ${field("basics","基本知識（文體、時代背景、文學常識等；可用教材內容的格式）",x.basics||"","full","textarea",'rows="8"')}
+      ${field("litHistory","文學史知識（文學流派、文體演變、在文學史上的地位等；可用教材內容的格式；補充框：用「[[補充]]」一行開頭、「[[/補充]]」一行結尾框起來；橫向時間軸：「[[時間軸]]」＋每行「年份｜標題｜副標｜說明」；依年數按比例的年表：「[[年表]]」＋「朝｜起年｜迄年｜年號｜皇帝」「事｜年份｜標題｜說明」，空一行結束）",x.litHistory||"","full","textarea",'rows="8"')}
+      ${field("handout","教材內容（接在課文後面，閱讀頁會排版成講義）",x.handout||"","full","textarea",'rows="16" placeholder="## 字音字形\n- 闔門：ㄏㄜˊ，關門\n\n## 課文分析\n[[原文 1]]\n第一段寫……\n\n## 練習題\n1. 下列何者……\n答：(B)"')}
+      <p class="muted full" style="margin:-6px 0 4px;font-size:13px">教材格式：「## 」開頭是大標題、「### 」是小標題；空一行分段；「- 」開頭是條列；「1. 」開頭是題號；「&gt; 」開頭是引文框；**粗體**；「答：」開頭的行是答案（學生版會藏起來）；[[原文 2]] 會插入原文第 2 段、[[注釋 ③]] 會插入第 ③ 條注釋，課文改了這裡也會跟著變；插圖寫 ![圖說](教材檔案/檔名.png)（題解裡也可以用）。</p>
+      ${field("myNotes","我的重點筆記（教學重點、易考處；學生版不顯示）",x.myNotes,"full","textarea",'rows="6"')}
+    </div>`;
+    const mats=db.materials.filter(m=>(m.textIds||[]).includes(x.id));
+    html+=`<h4>相關教材</h4>${mats.length?`<div class="chips">${mats.map(m=>`<span class="chip"><a href="#" data-goto="${m.id}" style="color:inherit">${esc(m.title||"(未命名)")}</a></span>`).join("")}</div>`:`<p class="muted">還沒有教材連到這一課。到「教材庫」新增教材時可選擇對應課文。</p>`}`;
+  }else if(tab==="materials"){
+    const linked=(x.textIds||[]).map(id=>db.texts.find(t=>t.id===id));
+    const avail=db.texts.filter(t=>!(x.textIds||[]).includes(t.id)).sort(sortTexts);
+    html=`<div class="grid">
+      ${field("title","標題",x.title,"wide")}${field("type","類型",x.type,"","select:type")}${field("grade","年級",x.grade,"","select:grade")}
+      <label class="full">對應課文
+        <div class="chips">${linked.map((t,i)=>`<span class="chip">${esc(textLabel(t))}<button data-unlink="${x.textIds[i]}" title="移除">×</button></span>`).join("")||'<span class="muted">尚未選擇</span>'}</div>
+        <select id="linkSel"><option value="">＋ 加入課文…</option>${avail.map(t=>`<option value="${t.id}">${esc([t.grade,textLabel(t)].filter(Boolean).join(" "))}</option>`).join("")}</select>
+      </label>
+      ${field("tags","標籤（用逗號分隔）",x.tags,"full","input",'placeholder="如：修辭, 會考, 文意理解"')}
+      ${field("content","內容",x.content,"full","textarea",'rows="16"')}
+      <label class="full">附件（Word、PDF 等）
+        <div class="chips">${(x.files||[]).map(n=>`<span class="chip"><a href="#" data-open="${esc(n)}" style="color:inherit">📎 ${esc(n)}</a><button data-rmfile="${esc(n)}" title="移除連結">×</button></span>`).join("")||'<span class="muted">沒有附件</span>'}</div>
+        ${dirHandle?`<input type="file" id="fileIn" multiple>`:`<span class="muted">先連結「家教」資料夾才能上傳附件。</span>`}
+      </label>
+    </div>`;
+  }else if(tab==="authors"){
+    const ts=authorTexts(x).sort(cmpText);
+    html=`<div class="grid">
+      ${field("name","姓名",x.name,"wide")}${field("zi","字",x.zi)}${field("hao","號",x.hao)}
+      ${field("life","生卒年",x.life,"","input",'placeholder="如：365–427（東晉哀帝興寧三年～南朝宋文帝元嘉四年）"')}${field("birthplace","出生地",x.birthplace,"","input",'placeholder="如：潯陽柴桑（今江西九江）"')}
+      ${field("aliases","其他稱呼（用逗號分隔）",x.aliases,"full","input",'placeholder="如：陶潛, 靖節先生, 五柳先生"')}
+      ${field("free","自由欄位（生平、風格、評價、重要作品……）",x.free,"full","textarea",'rows="8"')}
+    </div>
+    <h4>生平大事記 <button class="btn" id="evToggle" style="font-size:12px;padding:2px 8px">${evEdit?"完成":"✏️ 編輯"}</button></h4>
+    ${evEdit?`<p class="muted" style="font-size:13px;margin:0 0 6px">每一筆之間空一行。每筆第 1 行寫標題，第 2 行寫時間（如：1524年（19歲・嘉靖三年）），第 3 行以後寫說明。</p><textarea data-k="events" rows="18" style="width:100%">${esc(x.events||"")}</textarea>`:(timelineHTML(x.events)||`<p class="muted">還沒有大事記，按「編輯」新增。</p>`)}
+    <h4>課文庫裡的作品</h4>${ts.length?`<div class="chips">${ts.map(t=>`<span class="chip"><a href="#" data-open-text="${t.id}" style="color:inherit">${esc(t.title||"(未命名)")}</a></span>`).join("")}</div>`:`<p class="muted">課文庫裡還沒有這位作者的課文（課文的「作者」欄要和姓名或其他稱呼完全相同）。</p>`}`;
+  }else{
+    html=`<div class="grid">
+      ${field("name","姓名",x.name,"wide")}${field("grade","年級",x.grade,"","select:grade")}${field("edition","使用版本",x.edition,"","input",'placeholder="翰林、南一…"')}
+      ${field("note","備註",x.note,"full","textarea",'rows="5"')}
+    </div>`;
+  }
+  html+=`<div class="actions"><button class="btn danger" id="delBtn">刪除</button><span class="muted" style="align-self:center">修改會自動儲存</span></div>`;
+  ed.innerHTML=html;
+  ed.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{textMode=b.dataset.mode;renderEditor();});
+
+  ed.querySelectorAll("[data-k]").forEach(inp=>{
+    const ev=inp.tagName==="SELECT"?"change":"input";
+    inp.addEventListener(ev,()=>{x[inp.dataset.k]=inp.value;x.updatedAt=Date.now();save();renderList();});
+  });
+  $("#delBtn").onclick=()=>{
+    const name=x.title||x.name||"這個項目";
+    if(!confirm(`確定要刪除「${name}」嗎？`))return;
+    const arr=collection();arr.splice(arr.indexOf(x),1);
+    if(tab==="texts")db.materials.forEach(m=>m.textIds=(m.textIds||[]).filter(id=>id!==x.id));
+    selId=null;save();render();
+  };
+  ed.querySelectorAll("[data-open-text]").forEach(a=>a.onclick=e=>{e.preventDefault();textMode="read";gotoTab("texts",a.dataset.openText);});
+  if($("#evToggle"))$("#evToggle").onclick=()=>{evEdit=!evEdit;renderEditor();};
+  ed.querySelectorAll("[data-goto]").forEach(a=>a.onclick=e=>{e.preventDefault();tab="materials";selId=a.dataset.goto;
+    document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="materials"));render();});
+  if(tab==="materials"){
+    $("#linkSel").onchange=e=>{if(!e.target.value)return;(x.textIds=x.textIds||[]).push(e.target.value);x.updatedAt=Date.now();save();renderList();renderEditor();};
+    ed.querySelectorAll("[data-unlink]").forEach(b=>b.onclick=e=>{e.preventDefault();x.textIds=x.textIds.filter(id=>id!==b.dataset.unlink);save();renderList();renderEditor();});
+    ed.querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault();openAttachment(a.dataset.open);});
+    ed.querySelectorAll("[data-rmfile]").forEach(b=>b.onclick=e=>{e.preventDefault();if(!confirm("移除這個附件的連結？（檔案仍會留在「教材檔案」資料夾）"))return;x.files=x.files.filter(n=>n!==b.dataset.rmfile);save();renderList();renderEditor();});
+    const fi=$("#fileIn");
+    if(fi)fi.onchange=async()=>{
+      for(const f of fi.files){try{const n=await saveAttachment(f);(x.files=x.files||[]).push(n);}catch(e){alert("上傳失敗："+e.message);}}
+      x.updatedAt=Date.now();save();renderList();renderEditor();
+    };
+  }
+}
+
+/* ---------- 匯入課文（只新增，不覆蓋） ---------- */
+$("#exportBtn").onclick=()=>{
+  const blob=new Blob([JSON.stringify(db,null,1)],{type:"application/json"});
+  const d=new Date(),p=n=>String(n).padStart(2,"0");
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="家教資料_備份_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+".json";
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+};
+$("#restoreBtn").onclick=()=>{$("#restoreFile").value="";$("#restoreFile").click();};
+$("#restoreFile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!d||!Array.isArray(d.texts))throw new Error("這不是備份檔（找不到 texts）");
+    if(!confirm("要用「"+f.name+"」還原嗎？\n\n這會取代這台裝置上現有的全部資料：課文 "+d.texts.length+" 篇、作者 "+(d.authors||[]).length+" 位、學生 "+(d.students||[]).length+" 位。\n（建議先按「匯出備份」留一份目前的資料）"))return;
+    db=normalize(d);selId=null;await save();render();
+    alert("已還原。");
+  }catch(err){alert("還原失敗："+err.message);}
+};
+$("#importBtn").onclick=()=>{$("#importFile").value="";$("#importFile").click();};
+$("#importFile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  let data;try{data=JSON.parse(await f.text());}catch(err){alert("讀不懂這個檔案："+err.message);return;}
+  const list=Array.isArray(data)?data:(data.texts||[]);
+  const alist=Array.isArray(data)?[]:(data.authors||[]);
+  const rlist=Array.isArray(data)?[]:(data.remove||[]);
+  if(!list.length&&!alist.length&&!rlist.length){alert("檔案裡沒有課文。");return;}
+  // 1) 刪除：remove 清單（篇名＋作者），先確認
+  let removed=0;
+  const rkey=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
+  const toDel=db.texts.filter(t=>rlist.some(r=>r&&r.title&&(r.title||"").trim()===(t.title||"").trim()&&(!r.author||rkey(r)===rkey(t))));
+  if(toDel.length&&confirm("這個匯入檔要刪除下列課文：\n"+toDel.map(t=>"・"+t.title+(t.author?"（"+t.author+"）":"")).join("\n")+"\n\n確定刪除嗎？（按「取消」只略過刪除，其他內容照常匯入）")){
+    const ids=new Set(toDel.map(t=>t.id));
+    db.texts=db.texts.filter(t=>!ids.has(t.id));
+    db.materials.forEach(m=>m.textIds=(m.textIds||[]).filter(id=>!ids.has(id)));
+    if(ids.has(selId))selId=null;removed=ids.size;
+  }
+  let aAdded=0,aFilled=0;
+  alist.forEach(a=>{if(!a||!a.name)return;const ex=db.authors.find(e=>(e.name||"").trim()===String(a.name).trim());
+    if(ex&&a.replace){let ch=false;AUTHOR_FIELDS.forEach(k=>{if(k!=="name"&&a[k]!=null&&String(a[k]).trim()&&ex[k]!==String(a[k])){ex[k]=String(a[k]);ch=true;}});if(ch){ex.updatedAt=Date.now();aFilled++;}return;}
+    if(!ex){const n=blankAuthor(String(a.name).trim());AUTHOR_FIELDS.forEach(k=>{if(a[k]!=null&&k!=="name")n[k]=String(a[k]);});db.authors.push(n);aAdded++;return;}
+    let ch=false;AUTHOR_FIELDS.forEach(k=>{if(a[k]&&!String(ex[k]||"").trim()){ex[k]=String(a[k]);ch=true;}});if(ch){ex.updatedAt=Date.now();aFilled++;}});
+  const key=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
+  const have=new Set(db.texts.map(key));
+  const fields=["basics","litHistory","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year"];
+  let added=0,tagged=0,replaced=0,skipped=[];const now=Date.now();
+  list.forEach((t,i)=>{
+    if(!t||!t.title)return;
+    if(t.tagsOnly&&!have.has(key(t)))return;
+    if(have.has(key(t))&&t.replace){
+      // 2) 覆蓋：replace:true 的課文，用匯入檔裡有寫內容的欄位蓋掉舊的（空白欄位不動）
+      const ex=db.texts.find(e=>key(e)===key(t));let ch=false;
+      fields.forEach(k=>{if(t[k]!=null&&String(t[k]).trim()&&ex[k]!==String(t[k])){ex[k]=String(t[k]);ch=true;}});
+      if(ch){ex.updatedAt=now;replaced++;}else skipped.push(t.title);
+      return;}
+    if(have.has(key(t))){
+      const ex=db.texts.find(e=>key(e)===key(t));
+      let ch=false;
+      if(ex&&t.tags){const cur=tagList(ex.tags),add=tagList(t.tags).filter(g=>!cur.includes(g));if(add.length){ex.tags=cur.concat(add).join("、");ch=true;}}
+      if(ex&&t.year&&!(ex.year||"").trim()){ex.year=String(t.year);ch=true;}
+      if(ex&&t.category&&!(ex.category||"").trim()){ex.category=String(t.category);ch=true;}
+      if(ex&&t.original&&!(ex.original||"").trim()){ex.original=String(t.original);if(t.intro)ex.intro=String(t.intro);ch=true;}
+      if(ch){ex.updatedAt=now;tagged++;return;}
+      skipped.push(t.title);return;}
+    const x={id:uid(),updatedAt:now+i};fields.forEach(k=>x[k]=t[k]==null?"":String(t[k]));
+    db.texts.push(x);have.add(key(x));added++;
+  });
+  if(added||tagged||replaced||removed||aAdded||aFilled){await save();}
+  tab="texts";selId=null;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="texts"));render();
+  alert("匯入完成：新增 "+added+" 篇"+(replaced?"；更新 "+replaced+" 篇":"")+(removed?"；刪除 "+removed+" 篇":"")+(aAdded||aFilled?"；作者新增 "+aAdded+" 位"+(aFilled?"、補資料 "+aFilled+" 位":""):"")+(tagged?"；補上標籤、分類或寫作年份 "+tagged+" 篇":"")+(skipped.length?"；已存在而略過 "+skipped.length+" 篇（"+skipped.slice(0,10).join("、")+(skipped.length>10?"…":"")+"）":"")+(dirHandle?"。已存進資料夾。":"。目前只存在瀏覽器裡，記得按「選擇『家教』資料夾」連結資料夾。"));
+};
+
+/* ---------- 教材內容（課文直接變成教材） ---------- */
+function inlineMd(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(CIRCLED,'<span class="nm">$1</span>');}
+function quoteRef(x,kind,arg){
+  arg=String(arg||"").trim();
+  if(kind==="原文"){const ps=String(x.original||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);const n=parseInt(arg,10);
+    const p=ps[n-1];return p?`<div class="ho-ref kai">${inlineMd(p)}<span class="ho-src">（原文第 ${n} 段）</span></div>`:`<div class="ho-ref bad">找不到原文第 ${esc(arg)} 段</div>`;}
+  const ls=String(x.notes||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
+  const l=ls.find(t=>t.startsWith(arg))||ls[parseInt(arg,10)-1];
+  return l?`<div class="ho-ref">${inlineMd(l)}</div>`:`<div class="ho-ref bad">找不到注釋 ${esc(arg)}</div>`;
+}
+function handoutHTML(x){
+  const b=mdHTML(x,x.handout);return b?`<div class="handout">${b}</div>`:"";
+}
+function ytlHTML(items){
+  const SP=11,TOP=118,BH=26,LH=66,W=100,ROWSPAN=66;
+  const yr=v=>{const m=String(v||"").match(/\d{3,4}/);return m?+m[0]:null;};
+  const reigns=items.filter(p=>p[0]==="朝"&&yr(p[1])!=null&&yr(p[2])!=null),evsAll=items.filter(p=>p[0]==="事"&&yr(p[1])!=null).sort((a,b)=>yr(a[1])-yr(b[1]));
+  if(!reigns.length)return "";
+  const E=v=>inlineMd(v||"");
+  const RC=["#cfe2f5","#cdeee6","#d9d8f5","#c4e6f2","#dbe7f9","#e3dbf3"],EC=["#2f6db0","#1f9d8a","#6a5acd","#d1495b","#3a86c8","#8a6bbd"];
+  const rows=[];let cur=[];
+  reigns.forEach((p,i)=>{cur.push({p,i});const sp=yr(p[2])+1-yr(cur[0].p[1]);if(sp>=ROWSPAN){rows.push(cur);cur=[];}});
+  if(cur.length){if(rows.length&&yr(cur[cur.length-1].p[2])+1-yr(cur[0].p[1])<30)rows[rows.length-1]=rows[rows.length-1].concat(cur);else rows.push(cur);}
+  let evIdx=0;const evColor=new Map();evsAll.forEach((p,i)=>evColor.set(p,EC[i%EC.length]));
+  let h=`<div class="hty-wrap">`;
+  rows.forEach((row,ri)=>{
+    const y0=yr(row[0].p[1]),y1=yr(row[row.length-1].p[2])+1,span=y1-y0;
+    const pc=y=>((y-y0)/span*100).toFixed(3)+"%",PX=y=>(y-y0)*SP;
+    const evs=evsAll.filter(p=>{const y=yr(p[1]);return y>=y0&&y<y1;});
+    // 事件分層：先由深到淺找可放的層，再壓縮成連續層
+    const placed=[];
+    evs.forEach(p=>{
+      const x=PX(yr(p[1])),lo=x,hi=x+W;let pick=3;
+      for(let lv=3;lv>=0;lv--){
+        let ok=true;
+        for(const f of placed){
+          if(f.lv===lv&&f.hi>lo&&f.lo<hi){ok=false;break;}
+          if(f.lv<lv&&x>=f.lo&&x<=f.hi){ok=false;break;}
+          if(f.lv>lv&&f.x>=lo&&f.x<=hi){ok=false;break;}
+        }
+        if(ok){pick=lv;break;}
+      }
+      placed.push({p,x,lo,hi,lv:pick});
+    });
+    const used=[...new Set(placed.map(f=>f.lv))].sort((a,b)=>a-b);
+    placed.forEach(f=>{f.lv=used.indexOf(f.lv);});
+    const NL=used.length,bot=TOP+BH,H=bot+(NL?14+NL*LH:0)+8;
+    h+=`<div class="hty"><div class="hty-in" style="height:${H}px">`;
+    h+=`<div class="hty-bar" style="left:0;top:${TOP}px;width:100%">`;
+    row.forEach(({p,i})=>{const a=yr(p[1]),b=yr(p[2])+1;h+=`<div class="hty-seg" style="width:${((b-a)/span*100).toFixed(3)}%;background:${RC[i%RC.length]}">${(b-a)*SP>=34?E(p[3]):""}</div>`;});
+    h+=`</div>`;
+    row.forEach(({p},k)=>{const a=yr(p[1]),b=yr(p[2])+1,cx=pc((a+b)/2),lv=k%2,top=TOP-62-lv*54;
+      h+=`<div class="hty-rl" style="left:${cx};top:${top}px"><b>${E(p[3])}</b>${E(p[4])}<i>${E(p[1])}–${E(p[2])}</i></div>`;
+      h+=`<div class="hty-rline" style="left:${cx};top:${top+50}px;height:${TOP-top-50}px"></div>`;});
+    placed.forEach(f=>{const p=f.p,c=evColor.get(p),top=bot+14+f.lv*LH,l=pc(yr(p[1]));
+      h+=`<div class="hty-eline" style="left:${l};margin-left:-1px;top:${bot+2}px;height:${top+LH-14-bot-2}px;border-color:${c}"></div>`;
+      h+=`<div class="hty-arr" style="left:${l};margin-left:-5px;top:${bot-6}px;border-bottom-color:${c}"></div>`;
+      h+=`<div class="hty-el" style="left:${l};top:${top}px"><div class="hty-ey" style="color:${c}">${E(p[1])}年</div><div class="hty-et">${E(p[2])}</div>${p[3]?`<div class="hty-ed">${E(p[3])}</div>`:""}</div>`;});
+    h+=`</div></div>`;
+  });
+  return h+`</div>`;
+}
+function mdHTML(x,text){
+  const src=String(text||"").replace(/\r/g,"");if(!src.trim())return "";
+  const sup=src.match(/\[\[補充\]\][ \t]*\n([\s\S]*?)\n[ \t]*\[\[\/補充\]\]/);
+  if(sup){const i=sup.index;return mdHTML(x,src.slice(0,i))+`<div class="ho-sup"><div class="ho-sup-tag">補充內容</div>${mdHTML(x,sup[1])}</div>`+mdHTML(x,src.slice(i+sup[0].length));}
+  let h="";let list=null;let tbl=null;
+  const flushTbl=()=>{if(!tbl)return;const rows=tbl;tbl=null;
+    h+=`<div class="ho-tw${rows.length<=14?" ho-tw-s":""}"><table class="ho-table">`+`<thead><tr>${rows[0].map(c=>`<th>${inlineMd(c)}</th>`).join("")}</tr></thead><tbody>`+rows.slice(1).map(r=>`<tr>${r.map(c=>`<td>${inlineMd(c)}</td>`).join("")}</tr>`).join("")+`</tbody></table></div>`;};
+  const close=()=>{if(list){h+=`</${list}>`;list=null;}flushTbl();};
+  let tly=null;
+  const flushTly=()=>{if(!tly)return;const it=tly;tly=null;h+=ytlHTML(it);};
+  let tls=null;
+  const flushTl=()=>{if(!tls)return;const it=tls;tls=null;
+    h+=`<div class="hts"><div class="hts-row">`+it.map(p=>`<div class="hts-i">${p[0]?`<div class="hts-w">${inlineMd(p[0])}</div>`:""}<div class="hts-t">${inlineMd(p[1]||"")}</div>${p[2]?`<div class="hts-s">${inlineMd(p[2])}</div>`:""}${p[3]?`<div class="hts-d">${inlineMd(p[3])}</div>`:""}</div>`).join("")+`</div></div>`;};
+  const lines=src.split("\n");
+  lines.forEach((raw,li)=>{const l=raw.trim();let m;
+    if(tly){if(!l){flushTly();return;}tly.push(l.split(/[|｜]/).map(c=>c.trim()));return;}
+    if(/^\[\[年表\]\]$/.test(l)){close();tly=[];return;}
+    if(tls){if(!l){flushTl();return;}tls.push(l.split(/[|｜]/).map(c=>c.trim()));return;}
+    if(/^\[\[時間軸\]\]$/.test(l)){close();tls=[];return;}
+    if(!l){if(tbl){const nx=lines.slice(li+1).find(z=>z.trim());if(nx&&nx.trim().startsWith("|"))return;}close();return;}
+    if(l.startsWith("|")){if(list){h+=`</${list}>`;list=null;}
+      const cells=l.replace(/^\|/,"").replace(/\|\s*$/,"").split("|").map(c=>c.trim());
+      if(cells.every(c=>/^:?-{2,}:?$/.test(c)))return;
+      (tbl=tbl||[]).push(cells);return;}
+    if((m=l.match(/^\[\[(原文|注釋)\s*([^\]]*)\]\]$/))){close();h+=quoteRef(x,m[1],m[2]);return;}
+    if((m=l.match(IMG_RE))){close();h+=imgHTML(m[1],m[2]);return;}
+    if((m=l.match(/^(#{1,3})\s+(.*)$/))){close();h+=`<div class="ho-h${m[1].length}">${inlineMd(m[2])}</div>`;return;}
+    if(/^(答[:：]|【答】|解析[:：])/.test(l)){close();if(!stuView)h+=`<div class="ho-ans">${inlineMd(l)}</div>`;return;}
+    if((m=l.match(/^>\s?(.*)$/))){close();h+=`<div class="ho-quote">${inlineMd(m[1])}</div>`;return;}
+    if((m=l.match(/^[-・•]\s*(.*)$/))){if(list!=="ul"){close();h+="<ul>";list="ul";}h+=`<li>${inlineMd(m[1])}</li>`;return;}
+    if((m=l.match(/^(\d+)[.、．]\s*(.*)$/))){close();h+=`<div class="ho-q"><span class="ho-qn">${m[1]}.</span>${inlineMd(m[2])}</div>`;return;}
+    close();h+=`<p${/[：:]$/.test(l)?' class="ho-lead"':''}>${inlineMd(l)}</p>`;
+  });
+  flushTl();flushTly();close();return h;
+}
+
+/* ---------- 目錄：依分類、分類內依成文時間 ---------- */
+const TOC_GROUPS=["詩經選","諸子選"].concat(CATEGORIES);
+const ERA_YEAR={"先秦":-500,"秦":-215,"漢":0,"魏晉南北朝":400,"隋":600,"唐":750,"五代":940,"宋":1100,"遼金":1150,"元":1300,"明":1500,"清":1750,"臺灣古典":1800,"民國":1930,"現代":1980};
+function parseYear(str){
+  const m=String(str||"").match(/(前)?\s*(\d{1,4})(?:\s*[–\-~～至]\s*前?\d{1,4})?\s*(世紀|年)/);
+  if(!m)return null;let v=+m[2];if(m[3]==="世紀")v=(v-1)*100+50;return m[1]?-v:v;
+}
+function writeYear(t){
+  let y=parseYear(t.year);if(y!=null)return y;
+  if((t.structure||"").trim()){const ys=collMembers(t).map(o=>writeYear(o.t)).filter(v=>v!=null);if(ys.length)return Math.min(...ys);}
+  const a=findAuthor(t.author);if(a){const m=String(a.life||"").match(/(前)?\s*(\d{1,4})/);if(m)return (m[1]?-m[2]:+m[2])+35;}
+  const e=ERA_ORDER[eraIdx(t.era)];return e&&ERA_YEAR[e]!=null?ERA_YEAR[e]:9999;
+}
+function tocGroup(t){
+  const g=String(t.genre||"");
+  if(/詩經/.test(g)||t.title==="詩經選")return "詩經選";
+  if(/^諸子散文/.test(g))return "諸子選";
+  return (t.category||"").trim()||"未分類";
+}
+function yearShort(y){y=String(y||"").trim();if(!y||/^年代不詳/.test(y))return "";return y.split(/[（(；;]/)[0].trim();}
+function renderTOC(){
+  const colls=db.texts.filter(x=>(x.structure||"").trim());
+  const member=new Set();colls.forEach(c=>collMembers(c).forEach(o=>member.add(o.t.id)));
+  const top=db.texts.filter(x=>(x.structure||"").trim()||!member.has(x.id));
+  const groups={};top.forEach(t=>{(groups[tocGroup(t)]=groups[tocGroup(t)]||[]).push(t);});
+  const order=TOC_GROUPS.concat(Object.keys(groups).filter(g=>!TOC_GROUPS.includes(g)));
+  const tagsH=t=>tagList(t.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("");
+  const row=(t,n,child)=>{const ys=yearShort(t.year);
+    return `<div class="toc-row ${child?"child":""}"><span class="toc-n">${n}</span><a href="#" data-open-text="${t.id}">${(t.structure||"").trim()?"📚 ":""}${esc(t.title||"(未命名)")}${(t.handout||"").trim()?" 📝":""}</a><span class="toc-m">${esc([t.author&&t.author.replace(/[（(][^）)]*[）)]/g,""),t.era].filter(Boolean).join("・"))}${ys?"　"+esc(ys):""}</span>${tagsH(t)}</div>`;};
+  let h=`<div class="toc"><div class="toc-head"><h2 class="kai">國文課文目錄</h2><button class="btn" id="tocPrint">列印</button></div><p class="muted" style="margin:0 0 10px;font-size:13px">依分類排列，分類內依成文時間（沒有寫作年份的，以作者生年或朝代推估）。點篇名打開課文。</p>`;
+  let gi=0;
+  order.forEach(g=>{const list=groups[g];if(!list||!list.length)return;
+    list.sort((a,b)=>writeYear(a)-writeYear(b)||(db.texts.indexOf(a)-db.texts.indexOf(b)));
+    h+=`<div class="toc-g"><div class="toc-gh">${CN[gi++]||gi}、${esc(g)}<span class="toc-c">${list.length} 項</span></div>`;
+    list.forEach((t,i)=>{h+=row(t,(i+1)+".",false);
+      if((t.structure||"").trim())collMembers(t).forEach((o,j)=>{h+=row(o.t,"("+(j+1)+")",true);});});
+    h+=`</div>`;});
+  return h+`</div>`;
+}
+function bindTOC(root){
+  root.querySelectorAll("[data-open-text]").forEach(a=>a.onclick=e=>{e.preventDefault();textMode="read";selId=a.dataset.openText;const c=db.texts.find(t=>t.id===selId);if(c&&(c.structure||"").trim())openColl.add(c.id);renderList();renderEditor();$("#editor").scrollTop=0;});
+  const pb=root.querySelector("#tocPrint");if(pb)pb.onclick=()=>window.print();
+}
+
+/* ---------- 閱讀模式：仿課本直排 ---------- */
+const CIRCLED=/([①-⑳㉑-㉟㊱-㊿])/g;
+/* 插圖：一行寫 ![圖說](教材檔案/檔名.png)，路徑相對於本程式所在的「家教」資料夾 */
+const IMG_RE=/^!\[([^\]]*)\]\(([^)]+)\)$/;
+function imgHTML(cap,src){
+  let side="";const fm=String(cap).match(/\|\s*(右|左|right|left)\s*$/i);
+  if(fm){side=/右|right/i.test(fm[1])?"fr":"fl";cap=cap.slice(0,fm.index);}
+  const safe=/^(https?:|data:image\/)/i.test(src)||!/^[a-z]+:/i.test(src);
+  if(!safe)return "";
+  return `<figure class="fig ${side}"><a href="${esc(src)}" target="_blank" title="點一下看大圖"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy" onerror="this.closest('figure').classList.add('broken')"></a>${cap?`<figcaption>${esc(cap)}</figcaption>`:""}<div class="fig-miss">找不到圖檔：${esc(src)}（請確認圖檔放在「家教」資料夾裡）</div></figure>`;
+}
+function paraHTML(text,cls){
+  const ps=String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
+  return ps.map(p=>{const m=p.match(IMG_RE);if(m)return imgHTML(m[1],m[2]);return `<p>${esc(p).replace(CIRCLED,'<span class="nm">$1</span>')}</p>`;}).join("");
+}
+function notesHTML(text){
+  const lines=String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
+  return lines.map(l=>{
+    let m=l.match(/^([①-⑳㉑-㉟㊱-㊿]|\(?\d+[\).、．]?)\s*(.*)$/);
+    let num="",rest=l;
+    if(m&&m[2]){num=m[1];rest=m[2];}
+    const k=rest.search(/[：:]/);
+    const body=k>0&&k<20?`<b>${esc(rest.slice(0,k+1))}</b>${esc(rest.slice(k+1))}`:esc(rest);
+    return `<div class="note-line" data-n="${esc(num)}">${num?`<span class="n">${esc(num)}</span>`:""}${body}</div>`;
+  }).join("");
+}
+function renderBook(x){
+  if((x.structure||"").trim()) return renderCollection(x);
+  const meta=[x.era,x.author].filter(Boolean).join("・");
+  const sub=[x.category&&"【"+x.category+"】",x.genre,x.year&&"寫作："+x.year,x.grade,x.edition,x.volume&&"第"+x.volume+"冊",x.lessonNo&&"第"+x.lessonNo+"課"].filter(Boolean).join("　");
+  const tagsH=tagList(x.tags).length?`<div class="hb-tags">${tagList(x.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("")}</div>`:"";
+  const hasT=(x.original||"").trim(), hasN=(x.notes||"").trim(), hasI=(x.intro||"").trim();
+  const empty=`<div class="bk-empty">還沒有原文，按「編輯」輸入。</div>`;
+  const mine=(x.myNotes||"").trim()?`<div class="bk-mine"><b>我的重點筆記</b>\n${esc(x.myNotes)}</div>`:"";
+  let h=`<div class="book ${readLayout==="v"?"is-v":"is-h"}">`;
+  if(readLayout==="v"){
+    h+=`<div class="vb kai v-main"><div class="v-title">${esc(x.title||"(未命名)")}</div><div class="v-meta">${esc([meta,sub].filter(Boolean).join("　"))}</div>`;
+    if(hasI) h+=`<div class="v-label">題解</div><div class="v-intro">${paraHTML(x.intro)}</div>`;
+    h+=authorCardHTML(x,true);
+    if((x.basics||"").trim()) h+=`<div class="v-label">基本知識</div><div class="v-intro">${mdHTML(x,x.basics)}</div>`;
+    if((x.litHistory||"").trim()) h+=`<div class="v-label">文學史知識</div><div class="v-intro">${mdHTML(x,x.litHistory)}</div>`;
+    if(hasT) h+=`<div class="v-label">課文</div><div class="v-text">${paraHTML(x.original)}</div>`;
+    h+=`</div>`;
+    if(!hasT) h+=empty;
+    if(hasN) h+=`<div class="vb v-notes"><div class="v-label">注釋</div>${notesHTML(x.notes)}</div>`;
+  }else{
+    h+=`<div class="hb-head"><div class="hb-title kai">${esc(x.title||"(未命名)")}</div><div class="hb-meta">${esc(meta)}${meta&&sub?"　｜　":""}${esc(sub)}</div>${tagsH}</div>`;
+    if(hasI) h+=`<div class="hb-sec">題解</div><div class="hb-intro">${paraHTML(x.intro)}</div>`;
+    h+=authorCardHTML(x,false);
+    if((x.basics||"").trim()) h+=`<div class="hb-sec">基本知識</div><div class="hb-intro hb-basics">${mdHTML(x,x.basics)}</div>`;
+    if((x.litHistory||"").trim()) h+=`<div class="hb-sec">文學史知識</div><div class="hb-intro hb-basics">${mdHTML(x,x.litHistory)}</div>`;
+    h+=`<div class="hb-cols ${hasN?"":"solo"}"><div><div class="hb-sec">課文</div>${hasT?`<div class="hb-text kai">${paraHTML(x.original)}</div>`:empty}</div>`;
+    if(hasN) h+=`<div><div class="hb-sec">注釋</div><div class="hb-notes">${notesHTML(x.notes)}</div></div>`;
+    h+=`</div>`;
+  }
+  return h+memberOfHTML(x)+handoutHTML(x)+(stuView?"":mine)+`</div>`;
+}
+/* ---------- 合輯課文（分章） ---------- */
+function parseStructure(src){
+  const secs=[];let cur=null;
+  String(src||"").split(/\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    let m=l.match(/〈([^〉]+)〉/);
+    let isItem=!!m||/^[・•\-－*]/.test(l);
+    if(!isItem){
+      const mm=l.match(/^(.*?)[（(]([^）)]*)[）)]\s*$/);
+      cur={title:(mm?mm[1]:l).trim(),sub:mm?mm[2].trim():"",items:[]};secs.push(cur);return;
+    }
+    if(!cur){cur={title:"",sub:"",items:[]};secs.push(cur);}
+    let rest=l.replace(/^[・•\-－*]\s*/,"");
+    let title=m?m[1].trim():rest.split(/[（(—─｜|]/)[0].trim();
+    let after=m?rest.slice(rest.indexOf("〉")+1):rest.slice(title.length);
+    let tag="",src2="";
+    const dash=after.search(/──|——|—|─|｜|\|/);
+    if(dash>=0){tag=after.slice(dash).replace(/^[─—｜|\s]+/,"").trim();after=after.slice(0,dash);}
+    const sm=after.match(/[（(]([^）)]*)[）)]/);if(sm)src2=sm[1].trim();
+    cur.items.push({title,src:src2,tag});
+  });
+  return secs.filter(c=>c.title||c.items.length);
+}
+const CN=["一","二","三","四","五","六","七","八","九","十","十一","十二","十三","十四","十五"];
+function findText(title,coll){
+  const cands=db.texts.filter(t=>t!==coll&&!(t.structure||"").trim()&&(t.title||"").trim()===title);
+  if(cands.length<2)return cands[0];
+  const g=(coll.title||"").replace(/選$/,"");
+  return cands.find(t=>(t.genre||"").includes(g)||(t.intro||"").includes(g))||cands[0];
+}
+function memberOfHTML(x){
+  const hits=[];
+  db.texts.forEach(c=>{if(c===x||!(c.structure||"").trim())return;
+    parseStructure(c.structure).forEach(sec=>sec.items.forEach(it=>{if(findText(it.title,c)===x)hits.push({c,sec});}));});
+  if(!hits.length)return "";
+  return `<div class="memberof">收錄於：${hits.map(h=>`<a href="#" data-open-text="${h.c.id}">${esc(h.c.title)}</a>${h.sec.title?"・"+esc(h.sec.title):""}`).join("　")}</div>`;
+}
+function renderCollection(x){
+  const secs=parseStructure(x.structure);
+  const meta=[x.era,x.author].filter(Boolean).join("・");
+  const sub=[x.category&&"【"+x.category+"】",x.genre,x.year&&"寫作："+x.year,x.grade,x.edition,x.volume&&"第"+x.volume+"冊",x.lessonNo&&"第"+x.lessonNo+"課"].filter(Boolean).join("　");
+  const V=readLayout==="v";
+  let total=0;
+  let h=`<div class="book coll ${V?"is-v":"is-h"}">`;
+  h+=`<div class="hb-head"><div class="hb-title kai">${esc(x.title||"(未命名)")}</div><div class="hb-meta">${esc(meta)}${meta&&sub?"　｜　":""}${esc(sub)}</div></div>`;
+  if((x.intro||"").trim()) h+=`<div class="hb-sec">題解</div><div class="hb-intro">${paraHTML(x.intro)}</div>`;
+  // 結構總覽
+  h+=`<div class="hb-sec">本課架構</div><div class="c-map">${secs.map((sec,si)=>`<div class="c-map-sec">${sec.title?`<div class="c-map-h"><a href="#" data-jump="sec${si}">${esc(sec.title)}</a>${sec.sub?`<span>${esc(sec.sub)}</span>`:""}</div>`:""}<ol start="${total+1}">${sec.items.map((it,ii)=>{total++;const t=findText(it.title,x);return `<li><a href="#" data-jump="it${si}_${ii}">〈${esc(it.title)}〉</a>${it.src?`<span class="c-src">${esc(it.src)}</span>`:""}${it.tag?`<span class="c-tag">${esc(it.tag)}</span>`:""}${t?"":`<span class="c-miss">課文庫找不到</span>`}</li>`;}).join("")}</ol></div>`).join("")}</div>`;
+  let n=0;
+  secs.forEach((sec,si)=>{
+    h+=`<section class="c-sec" id="sec${si}">${sec.title?`<div class="c-sec-h"><span class="c-sec-no kai">${esc(sec.title||"")}</span>${sec.sub?`<span class="c-sec-sub">${esc(sec.sub)}</span>`:""}</div>`:""}`;
+    sec.items.forEach((it,ii)=>{
+      n++;const t=findText(it.title,x);
+      const head=`<span class="c-no">${n}</span>〈${esc(it.title)}〉${it.src?`<span class="c-src">（${esc(it.src)}）</span>`:""}`;
+      const open=t?`<a href="#" class="c-open" data-open-text="${t.id}">開啟此篇 ›</a>`:"";
+      h+=`<div class="c-item" id="it${si}_${ii}">`;
+      if(!t){h+=`<div class="c-item-h kai">${head}</div><div class="bk-empty">課文庫裡找不到〈${esc(it.title)}〉。請先新增或匯入這篇，篇名要完全相同。</div></div>`;return;}
+      const hasN=(t.notes||"").trim(), hasT=(t.original||"").trim();
+      if(V){
+        h+=`<div class="c-item-h kai">${head}${open}</div>`;
+        h+=`<div class="vb kai v-main">${it.tag?`<div class="v-label">章旨</div><div class="v-intro">${esc(it.tag)}</div>`:""}${hasT?`<div class="v-label">課文</div><div class="v-text">${paraHTML(t.original)}</div>`:""}</div>`;
+        if(!hasT)h+=`<div class="bk-empty">這篇還沒有原文。</div>`;
+        if(hasN)h+=`<div class="vb v-notes"><div class="v-label">注釋</div>${notesHTML(t.notes)}</div>`;
+      }else{
+        h+=`<div class="c-item-h kai">${head}${open}</div>`;
+        if(it.tag)h+=`<div class="c-zhi"><span>章旨</span>${esc(it.tag)}</div>`;
+        h+=`<div class="hb-cols ${hasN?"":"solo"}"><div>${hasT?`<div class="hb-text kai">${paraHTML(t.original)}</div>`:`<div class="bk-empty">這篇還沒有原文。</div>`}</div>${hasN?`<div><div class="hb-notes">${notesHTML(t.notes)}</div></div>`:""}</div>`;
+      }
+      h+=`</div>`;
+    });
+    h+=`</section>`;
+  });
+  if((x.original||"").trim()) h+=`<div class="hb-sec">補充</div><div class="hb-text kai">${paraHTML(x.original)}</div>`;
+  h+=handoutHTML(x);
+  if(!stuView&&(x.myNotes||"").trim()) h+=`<div class="bk-mine"><b>我的重點筆記</b>\n${esc(x.myNotes)}</div>`;
+  return h+`</div>`;
+}
+
+/* 直排：自動調整欄高，讓文字填滿寬度、不留大片空白 */
+function fitVertical(el,minEm,maxEm){
+  const fs=parseFloat(getComputedStyle(el).fontSize)||16;
+  const hi=Math.max(minEm*fs,Math.min(maxEm*fs,Math.max(300,window.innerHeight-230)));
+  const W=el.closest(".book").parentElement.clientWidth-72;
+  el.style.maxWidth="none";el.style.width="max-content";
+  el.style.height=hi+"px";
+  const w0=el.scrollWidth;let best=hi;
+  if(w0<=W){ // 放得下：在欄數不增加的前提下把欄高收緊
+    for(let h=hi-fs/2;h>=minEm*fs;h-=fs/2){el.style.height=h+"px";if(el.scrollWidth>w0+2)break;best=h;}
+  }
+  el.style.height=best+"px";el.style.width="";el.style.maxWidth="";
+}
+function bindBook(root){
+  const book=root.querySelector(".book");if(!book)return;
+  const fit=()=>{
+    book.querySelectorAll(".v-main").forEach(m=>fitVertical(m,10,30));
+    book.querySelectorAll(".v-notes").forEach(n=>fitVertical(n,8,26));
+  };
+  fit(); if(window._fitTimer) window.removeEventListener("resize",window._fitTimer);
+  window._fitTimer=()=>{clearTimeout(window._ft);window._ft=setTimeout(()=>{if(document.body.contains(book))fit();},120);};
+  window.addEventListener("resize",window._fitTimer);
+  book.querySelectorAll("[data-open-author]").forEach(a=>a.onclick=e=>{e.preventDefault();gotoTab("authors",a.dataset.openAuthor);});
+  book.querySelectorAll("[data-open-text]").forEach(a=>a.onclick=e=>{e.preventDefault();selId=a.dataset.openText;renderList();renderEditor();$("#editor").scrollTop=0;});
+  book.querySelectorAll("[data-jump]").forEach(a=>a.onclick=e=>{e.preventDefault();const t=book.querySelector("#"+a.dataset.jump);if(t)t.scrollIntoView({behavior:"smooth",block:"start"});});
+  book.querySelectorAll(".nm").forEach(s=>s.onclick=()=>{
+    const scope=s.closest(".c-item")||book;
+    const t=scope.querySelector(`.note-line[data-n="${s.textContent}"]`); if(!t)return;
+    book.querySelectorAll(".note-line.hit").forEach(e=>e.classList.remove("hit"));
+    t.classList.add("hit"); t.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"});
+  });
+}
+
+startup();
+</script>
+</body>
+</html>
