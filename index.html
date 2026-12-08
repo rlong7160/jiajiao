@@ -78,8 +78,8 @@
   .mc-c.hol:not(.today){background:#fdeceb}.mc-c.hol .mc-n{color:#b25555}.mc-h{display:block;font-weight:600;font-size:12px;margin:2px 0 3px;background:#e0524a;color:#fff;border-radius:3px;padding:0 5px;line-height:1.5}
   .mc-h.mc-b{background:#2f8a6e}
   .mc-n{font-size:13px;font-weight:600;margin-bottom:2px}.mc-c.today .mc-n{color:#2f5d8a}
-  .mc-l{font-size:12px;line-height:1.35;background:#e3edf8;border-left:3px solid #2f5d8a;border-radius:3px;padding:1px 4px;margin-bottom:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;color:#1d3f61}
-  .mc-l.done{background:#e6f1e9;border-left-color:#7aa68a;color:#4c6556;text-decoration:line-through}.mc-t{font-weight:600}.mc-x{color:#52708f}
+  .mc-l{font-size:12px;line-height:1.35;background:#e3edf8;border-left:3px solid #2f5d8a;border-radius:3px;padding:2px 4px;margin-bottom:2px;overflow:hidden;cursor:pointer;color:#1d3f61}
+  .mc-l.done{background:#e6f1e9;border-left-color:#7aa68a;color:#4c6556;text-decoration:line-through}.mc-t{font-weight:600}.mc-1,.mc-2{overflow:hidden;text-overflow:ellipsis}.mc-2{color:#1d3f61;font-weight:500;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   @media print{.mc-c{min-height:90px}.mc-c,.mc-l{break-inside:avoid}}
   .ldlg-ov{position:fixed;inset:0;background:rgba(20,30,45,.4);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px}
   .ldlg{background:#fff;border-radius:10px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:16px 18px}.ldlg h3{margin:0 0 10px}
@@ -330,7 +330,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r12</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r13</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -721,7 +721,7 @@ function renderSchedule(ed){
     for(let i=0;i<n;i++){const d=addDays(start,i),s=ymd(d),ls=lessons.filter(l=>l.date===s);
       body+=`<div class="mc-c ${d.getMonth()!==m?"out":""} ${s===todayS?"today":""} ${d.getDay()%6===0?"wk":""} ${HOLIDAYS[s]?"hol":""}" data-add="${s}"><div class="mc-n">${d.getMonth()!==m||d.getDate()===1?(d.getMonth()+1)+"/":""}${d.getDate()}${HOLIDAYS[s]?`<span class="mc-h">${HOLIDAYS[s]}</span>`:""}${BREAKS[s]?`<span class="mc-h mc-b">${BREAKS[s]}</span>`:""}</div>
         ${ls.map(l=>{const t=(l.textIds||[]).map(id=>(db.texts.find(t=>t.id===id)||{}).title).filter(Boolean).join("、");
-          return `<div class="mc-l ${l.status==="done"?"done":""}" data-le="${l.id}" title="${esc([l.time,stuName(l.studentId),l.subject,t,l.focus].filter(Boolean).join("　"))}"><span class="mc-t">${esc((l.time||"").split("-")[0])}</span> ${esc(stuName(l.studentId))}${t?`<span class="mc-x">・${esc(t)}</span>`:""}</div>`;}).join("")}</div>`;}
+          return `<div class="mc-l ${l.status==="done"?"done":""}" data-le="${l.id}" title="${esc([l.time,stuName(l.studentId),l.subject,t,l.focus].filter(Boolean).join("　"))}"><div class="mc-1"><span class="mc-t">${esc((l.time||"").split("-")[0])}</span> ${esc(stuName(l.studentId))}</div>${t?`<div class="mc-2">📖 ${esc(t)}</div>`:""}</div>`;}).join("")}</div>`;}
     body+="</div>";
   }else{
     const up=lessons.filter(l=>(l.date||"")>=todayS);
@@ -755,7 +755,7 @@ function lessonDialog(l,date){
   const x=l?{...l,textIds:[...(l.textIds||[])],materialIds:[...(l.materialIds||[])]}:{id:uid(),date:date||ymd(new Date()),time:"",studentId:schedStu||(db.students[0]||{}).id||"",subject:"國文",textIds:[],materialIds:[],focus:"",status:"todo",note:"",updatedAt:Date.now()};
   const ov=document.createElement("div");ov.className="ldlg-ov";document.body.appendChild(ov);
   function draw(){
-    const ts=db.texts.filter(t=>!x.textIds.includes(t.id)).sort(sortTexts),ms=db.materials.filter(m=>!x.materialIds.includes(m.id));
+    const mem=new Set();db.texts.filter(c=>(c.structure||"").trim()).forEach(c=>collMembers(c).forEach(o=>mem.add(o.t.id)));const ts=db.texts.filter(t=>!x.textIds.includes(t.id)&&!mem.has(t.id)).sort(sortTexts),ms=db.materials.filter(m=>!x.materialIds.includes(m.id));
     ov.innerHTML=`<div class="ldlg"><h3>${isNew?"新增課程":"編輯課程"}</h3>
       <div class="grid">
         <label>日期<input type="date" id="ld_date" value="${esc(x.date)}">${HOLIDAYS[x.date]?`<span class="muted" style="color:#b25555">國定假日：${HOLIDAYS[x.date]}</span>`:""}${BREAKS[x.date]?`<span class="muted" style="color:#2f8a6e">${BREAKS[x.date]}</span>`:""}</label>
@@ -764,7 +764,7 @@ function lessonDialog(l,date){
         <label>科目<input id="ld_sub" list="ld_subs" value="${esc(x.subject)}"><datalist id="ld_subs">${SUBJECTS.map(s=>`<option value="${s}">`).join("")}</datalist></label>
         <label class="full">課文
           <div class="chips">${x.textIds.map(id=>{const t=db.texts.find(t=>t.id===id);return t?`<span class="chip">${esc(t.title)}<button data-rt="${id}" title="移除">×</button></span>`:"";}).join("")||'<span class="muted">尚未選擇</span>'}</div>
-          <select id="ld_addt"><option value="">＋ 加入課文…</option>${ts.map(t=>`<option value="${t.id}">${esc([t.grade,t.title].filter(Boolean).join(" "))}</option>`).join("")}</select></label>
+          <select id="ld_addt"><option value="">＋ 加入課文…</option>${ts.map(t=>`<option value="${t.id}">${esc([t.grade,t.title].filter(Boolean).join(" "))}${(t.structure||"").trim()?"（合輯）":""}</option>`).join("")}</select></label>
         <label class="full">教材
           <div class="chips">${x.materialIds.map(id=>{const m=db.materials.find(m=>m.id===id);return m?`<span class="chip">${esc(m.title||"(未命名)")}<button data-rm="${id}" title="移除">×</button></span>`:"";}).join("")||'<span class="muted">尚未選擇</span>'}</div>
           <select id="ld_addm"><option value="">＋ 加入教材…</option>${ms.map(m=>`<option value="${m.id}">${esc(m.title||"(未命名)")}</option>`).join("")}</select></label>
