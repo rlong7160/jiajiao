@@ -148,11 +148,13 @@
   @media print{.ho-sup{-webkit-print-color-adjust:exact;print-color-adjust:exact}.ho-sup-tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
   .zy,.zyt,.zb,.zt{text-indent:0}
   .zy{position:relative;display:inline-block;margin-right:.62em;letter-spacing:0}
-  .zyt{position:absolute;left:100%;top:50%;transform:translateY(-50%);display:flex;align-items:center;margin-left:1px;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;font-weight:400;font-style:normal;color:#444;line-height:1}
-  .zb{display:flex;flex-direction:column;align-items:center;font-size:.56em;line-height:1.05}
+  .zyt{position:absolute;left:100%;top:50%;transform:translateY(-50%);display:flex;align-items:center;writing-mode:horizontal-tb;margin-left:1px;font-family:"DFKai-SB","BiauKai","標楷體","Kaiti TC","STKaiti","Noto Sans TC",serif;font-weight:400;font-style:normal;color:#222;line-height:1;white-space:nowrap}
+  .zb{display:flex;flex-direction:column;align-items:center;font-size:.5em;line-height:1}
+  .zb.n1{font-size:.54em}.zb.n3{font-size:.42em}
   .zb i{font-style:normal;display:block}
-  .zt{font-size:.6em;margin-left:1px;line-height:1;align-self:center}
-  .zt.zq{position:absolute;left:0;top:-.55em;margin:0}
+  .zt{font-size:.38em;margin-left:1px;line-height:1;align-self:flex-end;margin-bottom:.15em}
+  .zt.zq{position:absolute;left:0;top:-.55em;margin:0;align-self:auto}
+  .is-v .zy{margin-right:0}
   ruby rt{font-size:.5em;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;color:#444}
   .hty-wrap{writing-mode:horizontal-tb;margin:12px 0 16px;padding:4px 0 4px;display:flow-root;border:1px solid #dce3ec;border-radius:8px;background:#ffffff}
   .hty{font-size:12px;line-height:1.35;color:#333;padding:0 4px;break-inside:avoid}
@@ -285,7 +287,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r2</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r3</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -958,9 +960,8 @@ function parseZhuyin(t){
   return m;
 }
 function zyHTML(ch,rd){
-  if(readLayout==="v")return `<ruby>${esc(ch)}<rt>${esc(rd)}</rt></ruby>`;
   const tm=rd.match(/[ˊˇˋ˙]/),tone=tm?tm[0]:"",base=rd.replace(/[ˊˇˋ˙]/g,"");
-  return `<span class="zy">${esc(ch)}<span class="zyt"><span class="zb">${[...base].map(c=>`<i>${esc(c)}</i>`).join("")}</span>${tone?`<span class="zt${tone==="˙"?" zq":""}">${tone}</span>`:""}</span></span>`;
+  return `<span class="zy">${esc(ch)}<span class="zyt"><span class="zb n${Math.min([...base].length,3)}">${[...base].map(c=>`<i>${esc(c)}</i>`).join("")}</span>${tone?`<span class="zt${tone==="˙"?" zq":""}">${tone}</span>`:""}</span></span>`;
 }
 function paraHTML(text,cls,zhuyin){
   const zm=zhuyin?parseZhuyin(zhuyin):null;
