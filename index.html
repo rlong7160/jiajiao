@@ -146,6 +146,14 @@
   .ho-sup .ho-h1:first-of-type,.ho-sup .ho-h2:first-of-type{margin-top:4px}
   .ho-sup .ho-table td:first-child{background:#e3eef8}
   @media print{.ho-sup{-webkit-print-color-adjust:exact;print-color-adjust:exact}.ho-sup-tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  .zy,.zyt,.zb,.zt{text-indent:0}
+  .zy{position:relative;display:inline-block;margin-right:.62em;letter-spacing:0}
+  .zyt{position:absolute;left:100%;top:50%;transform:translateY(-50%);display:flex;align-items:center;margin-left:1px;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;font-weight:400;font-style:normal;color:#444;line-height:1}
+  .zb{display:flex;flex-direction:column;align-items:center;font-size:.56em;line-height:1.05}
+  .zb i{font-style:normal;display:block}
+  .zt{font-size:.6em;margin-left:1px;line-height:1;align-self:center}
+  .zt.zq{position:absolute;left:0;top:-.55em;margin:0}
+  ruby rt{font-size:.5em;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;color:#444}
   .hty-wrap{writing-mode:horizontal-tb;margin:12px 0 16px;padding:4px 0 4px;display:flow-root;border:1px solid #dce3ec;border-radius:8px;background:#ffffff}
   .hty{font-size:12px;line-height:1.35;color:#333;padding:0 4px;break-inside:avoid}
   .hty-in{position:relative;margin:0 118px 0 44px}
@@ -277,7 +285,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-q</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -646,6 +654,7 @@ function renderEditor(){
       ${field("intro","題解與作者介紹",x.intro,"full","textarea",'rows="6"')}
       ${field("basics","基本知識（文體、時代背景、文學常識等；可用教材內容的格式）",x.basics||"","full","textarea",'rows="8"')}
       ${field("litHistory","文學史知識（文學流派、文體演變、在文學史上的地位等；可用教材內容的格式；補充框：用「[[補充]]」一行開頭、「[[/補充]]」一行結尾框起來；橫向時間軸：「[[時間軸]]」＋每行「年份｜標題｜副標｜說明」；依年數按比例的年表：「[[年表]]」＋「朝｜起年｜迄年｜年號｜皇帝」「事｜年份｜標題｜說明」，空一行結束）",x.litHistory||"","full","textarea",'rows="8"')}
+      ${field("zhuyin","注音標註（在字的右側加小注音；每行：字｜注音，例：脊｜ㄐㄧˊ；同一個字只標原文第一次出現的位置）",x.zhuyin||"","full","textarea",'rows="6" placeholder="脊｜ㄐㄧˊ\n閤｜ㄍㄜˊ\n葺｜ㄑㄧˋ"')}
       ${field("handout","教材內容（接在課文後面，閱讀頁會排版成講義）",x.handout||"","full","textarea",'rows="16" placeholder="## 字音字形\n- 闔門：ㄏㄜˊ，關門\n\n## 課文分析\n[[原文 1]]\n第一段寫……\n\n## 練習題\n1. 下列何者……\n答：(B)"')}
       <p class="muted full" style="margin:-6px 0 4px;font-size:13px">教材格式：「## 」開頭是大標題、「### 」是小標題；空一行分段；「- 」開頭是條列；「1. 」開頭是題號；「&gt; 」開頭是引文框；**粗體**；「答：」開頭的行是答案（學生版會藏起來）；[[原文 2]] 會插入原文第 2 段、[[注釋 ③]] 會插入第 ③ 條注釋，課文改了這裡也會跟著變；插圖寫 ![圖說](教材檔案/檔名.png)（題解裡也可以用）。</p>
       ${field("myNotes","我的重點筆記（教學重點、易考處；學生版不顯示）",x.myNotes,"full","textarea",'rows="6"')}
@@ -761,7 +770,7 @@ $("#importFile").onchange=async e=>{
     let ch=false;AUTHOR_FIELDS.forEach(k=>{if(a[k]&&!String(ex[k]||"").trim()){ex[k]=String(a[k]);ch=true;}});if(ch){ex.updatedAt=Date.now();aFilled++;}});
   const key=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
   const have=new Set(db.texts.map(key));
-  const fields=["basics","litHistory","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year"];
+  const fields=["basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year"];
   let added=0,tagged=0,replaced=0,skipped=[];const now=Date.now();
   list.forEach((t,i)=>{
     if(!t||!t.title)return;
@@ -942,9 +951,24 @@ function imgHTML(cap,src){
   if(!safe)return "";
   return `<figure class="fig ${side}"><a href="${esc(src)}" target="_blank" title="點一下看大圖"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy" onerror="this.closest('figure').classList.add('broken')"></a>${cap?`<figcaption>${esc(cap)}</figcaption>`:""}<div class="fig-miss">找不到圖檔：${esc(src)}（請確認圖檔放在「家教」資料夾裡）</div></figure>`;
 }
-function paraHTML(text,cls){
+/* 注音標註：每行「字｜注音」，同一個字只標在原文第一次出現的位置，注音小字放在字的右側 */
+function parseZhuyin(t){
+  const m=new Map();
+  String(t||"").split(/\n+/).forEach(l=>{const k=l.search(/[｜|:：]/);if(k<1)return;const ch=[...l.slice(0,k).trim()][0],rd=l.slice(k+1).trim();if(ch&&rd&&!m.has(ch))m.set(ch,rd);});
+  return m;
+}
+function zyHTML(ch,rd){
+  if(readLayout==="v")return `<ruby>${esc(ch)}<rt>${esc(rd)}</rt></ruby>`;
+  const tm=rd.match(/[ˊˇˋ˙]/),tone=tm?tm[0]:"",base=rd.replace(/[ˊˇˋ˙]/g,"");
+  return `<span class="zy">${esc(ch)}<span class="zyt"><span class="zb">${[...base].map(c=>`<i>${esc(c)}</i>`).join("")}</span>${tone?`<span class="zt${tone==="˙"?" zq":""}">${tone}</span>`:""}</span></span>`;
+}
+function paraHTML(text,cls,zhuyin){
+  const zm=zhuyin?parseZhuyin(zhuyin):null;
   const ps=String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
-  return ps.map(p=>{const m=p.match(IMG_RE);if(m)return imgHTML(m[1],m[2]);return `<p>${esc(p).replace(CIRCLED,'<span class="nm">$1</span>')}</p>`;}).join("");
+  return ps.map(p=>{const m=p.match(IMG_RE);if(m)return imgHTML(m[1],m[2]);
+    if(!zm||!zm.size)return `<p>${esc(p).replace(CIRCLED,'<span class="nm">$1</span>')}</p>`;
+    let h="";for(const ch of p){if(zm.has(ch)){h+=zyHTML(ch,zm.get(ch));zm.delete(ch);}else h+=esc(ch).replace(CIRCLED,'<span class="nm">$1</span>');}
+    return `<p>${h}</p>`;}).join("");
 }
 function notesHTML(text){
   const lines=String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
@@ -972,7 +996,7 @@ function renderBook(x){
     h+=authorCardHTML(x,true);
     if((x.basics||"").trim()) h+=`<div class="v-label">基本知識</div><div class="v-intro">${mdHTML(x,x.basics)}</div>`;
     if((x.litHistory||"").trim()) h+=`<div class="v-label">文學史知識</div><div class="v-intro">${mdHTML(x,x.litHistory)}</div>`;
-    if(hasT) h+=`<div class="v-label">課文</div><div class="v-text">${paraHTML(x.original)}</div>`;
+    if(hasT) h+=`<div class="v-label">課文</div><div class="v-text">${paraHTML(x.original,"",x.zhuyin)}</div>`;
     h+=`</div>`;
     if(!hasT) h+=empty;
     if(hasN) h+=`<div class="vb v-notes"><div class="v-label">注釋</div>${notesHTML(x.notes)}</div>`;
@@ -982,7 +1006,7 @@ function renderBook(x){
     h+=authorCardHTML(x,false);
     if((x.basics||"").trim()) h+=`<div class="hb-sec">基本知識</div><div class="hb-intro hb-basics">${mdHTML(x,x.basics)}</div>`;
     if((x.litHistory||"").trim()) h+=`<div class="hb-sec">文學史知識</div><div class="hb-intro hb-basics">${mdHTML(x,x.litHistory)}</div>`;
-    h+=`<div class="hb-cols ${hasN?"":"solo"}"><div><div class="hb-sec">課文</div>${hasT?`<div class="hb-text kai">${paraHTML(x.original)}</div>`:empty}</div>`;
+    h+=`<div class="hb-cols ${hasN?"":"solo"}"><div><div class="hb-sec">課文</div>${hasT?`<div class="hb-text kai">${paraHTML(x.original,"",x.zhuyin)}</div>`:empty}</div>`;
     if(hasN) h+=`<div><div class="hb-sec">注釋</div><div class="hb-notes">${notesHTML(x.notes)}</div></div>`;
     h+=`</div>`;
   }
@@ -1047,19 +1071,19 @@ function renderCollection(x){
       const hasN=(t.notes||"").trim(), hasT=(t.original||"").trim();
       if(V){
         h+=`<div class="c-item-h kai">${head}${open}</div>`;
-        h+=`<div class="vb kai v-main">${it.tag?`<div class="v-label">章旨</div><div class="v-intro">${esc(it.tag)}</div>`:""}${hasT?`<div class="v-label">課文</div><div class="v-text">${paraHTML(t.original)}</div>`:""}</div>`;
+        h+=`<div class="vb kai v-main">${it.tag?`<div class="v-label">章旨</div><div class="v-intro">${esc(it.tag)}</div>`:""}${hasT?`<div class="v-label">課文</div><div class="v-text">${paraHTML(t.original,"",t.zhuyin)}</div>`:""}</div>`;
         if(!hasT)h+=`<div class="bk-empty">這篇還沒有原文。</div>`;
         if(hasN)h+=`<div class="vb v-notes"><div class="v-label">注釋</div>${notesHTML(t.notes)}</div>`;
       }else{
         h+=`<div class="c-item-h kai">${head}${open}</div>`;
         if(it.tag)h+=`<div class="c-zhi"><span>章旨</span>${esc(it.tag)}</div>`;
-        h+=`<div class="hb-cols ${hasN?"":"solo"}"><div>${hasT?`<div class="hb-text kai">${paraHTML(t.original)}</div>`:`<div class="bk-empty">這篇還沒有原文。</div>`}</div>${hasN?`<div><div class="hb-notes">${notesHTML(t.notes)}</div></div>`:""}</div>`;
+        h+=`<div class="hb-cols ${hasN?"":"solo"}"><div>${hasT?`<div class="hb-text kai">${paraHTML(t.original,"",t.zhuyin)}</div>`:`<div class="bk-empty">這篇還沒有原文。</div>`}</div>${hasN?`<div><div class="hb-notes">${notesHTML(t.notes)}</div></div>`:""}</div>`;
       }
       h+=`</div>`;
     });
     h+=`</section>`;
   });
-  if((x.original||"").trim()) h+=`<div class="hb-sec">補充</div><div class="hb-text kai">${paraHTML(x.original)}</div>`;
+  if((x.original||"").trim()) h+=`<div class="hb-sec">補充</div><div class="hb-text kai">${paraHTML(x.original,"",x.zhuyin)}</div>`;
   h+=handoutHTML(x);
   if(!stuView&&(x.myNotes||"").trim()) h+=`<div class="bk-mine"><b>我的重點筆記</b>\n${esc(x.myNotes)}</div>`;
   return h+`</div>`;
