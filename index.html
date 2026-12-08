@@ -330,7 +330,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r13</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r14</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -577,6 +577,11 @@ function cmpText(a,b){
   if(filter.sort==="grade")return sortTexts(a,b)||(db.texts.indexOf(a)-db.texts.indexOf(b));
   return eraIdx(a.era)-eraIdx(b.era)||(db.texts.indexOf(a)-db.texts.indexOf(b));
 }
+function textsByEra(list){
+  const rep=x=>{if((x.structure||"").trim()){const m=collMembers(x);if(m.length)return m.reduce((a,o)=>db.texts.indexOf(o.t)<db.texts.indexOf(a)?o.t:a,m[0].t);}return x;};
+  return list.slice().sort((a,b)=>{const ra=rep(a),rb=rep(b);return eraIdx(ra.era)-eraIdx(rb.era)||(db.texts.indexOf(ra)-db.texts.indexOf(rb))||(db.texts.indexOf(a)-db.texts.indexOf(b));});
+}
+function eraTitle(t){const e=(t.era||"").trim();return (e?"〔"+e+"〕":"")+t.title+((t.structure||"").trim()?"（合輯）":"");}
 function tagList(v){return String(v||"").split(/[,，、]/).map(t=>t.trim()).filter(Boolean);}
 function allTextTags(){const set=new Set();db.texts.forEach(t=>tagList(t.tags).forEach(g=>set.add(g)));return [...set];}
 function renderList(){
@@ -755,7 +760,7 @@ function lessonDialog(l,date){
   const x=l?{...l,textIds:[...(l.textIds||[])],materialIds:[...(l.materialIds||[])]}:{id:uid(),date:date||ymd(new Date()),time:"",studentId:schedStu||(db.students[0]||{}).id||"",subject:"國文",textIds:[],materialIds:[],focus:"",status:"todo",note:"",updatedAt:Date.now()};
   const ov=document.createElement("div");ov.className="ldlg-ov";document.body.appendChild(ov);
   function draw(){
-    const mem=new Set();db.texts.filter(c=>(c.structure||"").trim()).forEach(c=>collMembers(c).forEach(o=>mem.add(o.t.id)));const ts=db.texts.filter(t=>!x.textIds.includes(t.id)&&!mem.has(t.id)).sort(sortTexts),ms=db.materials.filter(m=>!x.materialIds.includes(m.id));
+    const mem=new Set();db.texts.filter(c=>(c.structure||"").trim()).forEach(c=>collMembers(c).forEach(o=>mem.add(o.t.id)));const ts=db.texts.filter(t=>!x.textIds.includes(t.id)&&!mem.has(t.id));const tsE=textsByEra(ts),ms=db.materials.filter(m=>!x.materialIds.includes(m.id));
     ov.innerHTML=`<div class="ldlg"><h3>${isNew?"新增課程":"編輯課程"}</h3>
       <div class="grid">
         <label>日期<input type="date" id="ld_date" value="${esc(x.date)}">${HOLIDAYS[x.date]?`<span class="muted" style="color:#b25555">國定假日：${HOLIDAYS[x.date]}</span>`:""}${BREAKS[x.date]?`<span class="muted" style="color:#2f8a6e">${BREAKS[x.date]}</span>`:""}</label>
@@ -764,7 +769,7 @@ function lessonDialog(l,date){
         <label>科目<input id="ld_sub" list="ld_subs" value="${esc(x.subject)}"><datalist id="ld_subs">${SUBJECTS.map(s=>`<option value="${s}">`).join("")}</datalist></label>
         <label class="full">課文
           <div class="chips">${x.textIds.map(id=>{const t=db.texts.find(t=>t.id===id);return t?`<span class="chip">${esc(t.title)}<button data-rt="${id}" title="移除">×</button></span>`:"";}).join("")||'<span class="muted">尚未選擇</span>'}</div>
-          <select id="ld_addt"><option value="">＋ 加入課文…</option>${ts.map(t=>`<option value="${t.id}">${esc([t.grade,t.title].filter(Boolean).join(" "))}${(t.structure||"").trim()?"（合輯）":""}</option>`).join("")}</select></label>
+          <select id="ld_addt"><option value="">＋ 加入課文…</option>${tsE.map(t=>`<option value="${t.id}">${esc(eraTitle(t))}</option>`).join("")}</select></label>
         <label class="full">教材
           <div class="chips">${x.materialIds.map(id=>{const m=db.materials.find(m=>m.id===id);return m?`<span class="chip">${esc(m.title||"(未命名)")}<button data-rm="${id}" title="移除">×</button></span>`:"";}).join("")||'<span class="muted">尚未選擇</span>'}</div>
           <select id="ld_addm"><option value="">＋ 加入教材…</option>${ms.map(m=>`<option value="${m.id}">${esc(m.title||"(未命名)")}</option>`).join("")}</select></label>
