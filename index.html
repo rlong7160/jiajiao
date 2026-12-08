@@ -72,6 +72,13 @@
   .lc-focus{margin-top:3px;color:#333;line-height:1.5}.lc-note{margin-top:3px;color:#777;font-size:12px}
   .lc-edit{font-size:12px;color:#7a8794;text-decoration:none}.lc-edit:hover{color:#2f5d8a;text-decoration:underline}.lc-time{white-space:nowrap}.sch-bar select{width:auto}.sch-up{display:flex;flex-direction:column;gap:6px;max-width:760px}.sl-h{font-weight:700;margin-top:10px;color:#244e78}
   @media(max-width:1000px){.sch-week{grid-template-columns:1fr}}
+  .mc-wd,.mc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.mc-wd div{text-align:center;padding:4px;color:#5d6b7a;font-size:13px;background:#f1f5fa;border:1px solid #dce3ec}
+  .mc-grid{border-left:1px solid #dce3ec}.mc-c{min-height:104px;border-right:1px solid #dce3ec;border-bottom:1px solid #dce3ec;padding:3px;cursor:pointer;min-width:0;background:#fff}
+  .mc-c:hover{background:#f7fafd}.mc-c.out{background:#fafbfc;color:#aab4c0}.mc-c.wk .mc-n{color:#b25555}.mc-c.today{background:#eaf2fb;box-shadow:inset 0 0 0 2px #2f5d8a}
+  .mc-n{font-size:13px;font-weight:600;margin-bottom:2px}.mc-c.today .mc-n{color:#2f5d8a}
+  .mc-l{font-size:12px;line-height:1.35;background:#e3edf8;border-left:3px solid #2f5d8a;border-radius:3px;padding:1px 4px;margin-bottom:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;color:#1d3f61}
+  .mc-l.done{background:#e6f1e9;border-left-color:#7aa68a;color:#4c6556;text-decoration:line-through}.mc-t{font-weight:600}.mc-x{color:#52708f}
+  @media print{.mc-c{min-height:90px}.mc-c,.mc-l{break-inside:avoid}}
   .ldlg-ov{position:fixed;inset:0;background:rgba(20,30,45,.4);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px}
   .ldlg{background:#fff;border-radius:10px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:16px 18px}.ldlg h3{margin:0 0 10px}
   .ldlg-btns{display:flex;gap:8px;margin-top:12px}.ldlg-btns .sp{flex:1}
@@ -321,7 +328,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r8</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r9</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -693,48 +700,44 @@ function lessonCard(l){
 }
 function renderSchedule(ed){
   const today=new Date(),todayS=ymd(today);
-  if(!schedWeek)schedWeek=mondayOf(today);
+  if(!schedWeek)schedWeek=new Date(today.getFullYear(),today.getMonth(),1);
+  const y=schedWeek.getFullYear(),m=schedWeek.getMonth();
   const lessons=db.lessons.filter(l=>!schedStu||l.studentId===schedStu).sort(lessonSort);
   let body="";
   if(schedView==="week"){
-    for(let i=0;i<7;i++){const d=addDays(schedWeek,i),s=ymd(d),ls=lessons.filter(l=>l.date===s);
-      body+=`<div class="sd ${s===todayS?"today":""}"><div class="sd-h"><span class="sd-d">${d.getMonth()+1}/${d.getDate()}</span><span>週${WD[d.getDay()]}</span>${s===todayS?'<em>今天</em>':""}<button class="btn sd-add" data-add="${s}">＋</button></div>
-        <div class="sd-b">${ls.map(lessonCard).join("")||'<div class="sd-none">沒有課</div>'}</div></div>`;}
+    const first=new Date(y,m,1),start=addDays(first,-first.getDay()),n=Math.ceil((first.getDay()+new Date(y,m+1,0).getDate())/7)*7;
+    body='<div class="mc-wd">'+WD.map(w=>`<div>${w}</div>`).join("")+'</div><div class="mc-grid">';
+    for(let i=0;i<n;i++){const d=addDays(start,i),s=ymd(d),ls=lessons.filter(l=>l.date===s);
+      body+=`<div class="mc-c ${d.getMonth()!==m?"out":""} ${s===todayS?"today":""} ${d.getDay()%6===0?"wk":""}" data-add="${s}"><div class="mc-n">${d.getMonth()!==m||d.getDate()===1?(d.getMonth()+1)+"/":""}${d.getDate()}</div>
+        ${ls.map(l=>{const t=(l.textIds||[]).map(id=>(db.texts.find(t=>t.id===id)||{}).title).filter(Boolean).join("、");
+          return `<div class="mc-l ${l.status==="done"?"done":""}" data-le="${l.id}" title="${esc([l.time,stuName(l.studentId),l.subject,t,l.focus].filter(Boolean).join("　"))}"><span class="mc-t">${esc((l.time||"").split("-")[0])}</span> ${esc(stuName(l.studentId))}${t?`<span class="mc-x">・${esc(t)}</span>`:""}</div>`;}).join("")}</div>`;}
+    body+="</div>";
   }else{
     const up=lessons.filter(l=>(l.date||"")>=todayS);
     let last="";
-    body=up.map(l=>{let h="";if(l.date!==last){last=l.date;const d=parseYmd(l.date);h=`<div class="sl-h">${d?`${d.getMonth()+1}/${d.getDate()}（週${WD[d.getDay()]}）`:esc(l.date||"未定日期")}${l.date===todayS?" 今天":""}</div>`;}return h+lessonCard(l);}).join("")||'<div class="sd-none">今天以後沒有安排的課。</div>';
+    body='<div class="sch-up">'+(up.map(l=>{let h="";if(l.date!==last){last=l.date;const d=parseYmd(l.date);h=`<div class="sl-h">${d?`${d.getMonth()+1}/${d.getDate()}（週${WD[d.getDay()]}）`:esc(l.date||"未定日期")}${l.date===todayS?" 今天":""}</div>`;}return h+lessonCard(l);}).join("")||'<div class="sd-none">今天以後沒有安排的課。</div>')+'</div>';
   }
-  const we=addDays(schedWeek,6);
   const tl=lessons.filter(l=>l.date===todayS);
   ed.innerHTML=`<div class="sched">
     <div class="sch-bar">
-      <span class="seg"><button data-sv="week" class="${schedView==="week"?"on":""}">週</button><button data-sv="up" class="${schedView==="up"?"on":""}">之後的課</button></span>
-      ${schedView==="week"?`<button class="btn" id="swPrev">◀ 上週</button><b class="sch-range">${schedWeek.getMonth()+1}/${schedWeek.getDate()} – ${we.getMonth()+1}/${we.getDate()}</b><button class="btn" id="swNext">下週 ▶</button><button class="btn" id="swNow">本週</button>`:""}
+      <span class="seg"><button data-sv="week" class="${schedView==="week"?"on":""}">月曆</button><button data-sv="up" class="${schedView==="up"?"on":""}">之後的課</button></span>
+      ${schedView==="week"?`<button class="btn" id="swPrev">◀</button><b class="sch-range">${y} 年 ${m+1} 月</b><button class="btn" id="swNext">▶</button><button class="btn" id="swNow">今天</button>`:""}
       <select id="swStu"><option value="">全部學生</option>${db.students.map(s=>`<option value="${s.id}" ${schedStu===s.id?"selected":""}>${esc(s.name||"(未命名)")}</option>`).join("")}</select>
       <span class="sp"></span>
-      ${schedView==="week"?`<button class="btn" id="swCopy" title="把這一週的課複製到下一週（狀態重設為未上）">複製到下週</button>`:""}
       <button class="btn primary" id="swAdd">＋ 新增課程</button>
     </div>
     <div class="sch-today">今天 ${today.getMonth()+1}/${today.getDate()}（週${WD[today.getDay()]}）：${tl.length?tl.map(l=>`${esc(l.time||"")} ${esc(stuName(l.studentId))}${(l.textIds||[]).length?"・"+esc((db.texts.find(t=>t.id===l.textIds[0])||{}).title||""):""}`).join("；"):"沒有課"}</div>
     ${db.students.length?"":'<div class="banner">還沒有學生資料，請先到「學生」分頁新增。</div>'}
-    <div class="${schedView==="week"?"sch-week":"sch-up"}">${body}</div></div>`;
+    ${body}</div>`;
   ed.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>{schedView=b.dataset.sv;renderEditor();});
-  const go=(n)=>{schedWeek=addDays(schedWeek,n);renderEditor();};
-  if($("#swPrev")){$("#swPrev").onclick=()=>go(-7);$("#swNext").onclick=()=>go(7);$("#swNow").onclick=()=>{schedWeek=mondayOf(new Date());renderEditor();};}
+  if($("#swPrev")){$("#swPrev").onclick=()=>{schedWeek=new Date(y,m-1,1);renderEditor();};$("#swNext").onclick=()=>{schedWeek=new Date(y,m+1,1);renderEditor();};$("#swNow").onclick=()=>{schedWeek=new Date(today.getFullYear(),today.getMonth(),1);renderEditor();};}
   $("#swStu").onchange=e=>{schedStu=e.target.value;renderEditor();};
-  $("#swAdd").onclick=()=>lessonDialog(null,ymd(schedView==="week"&&!(today>=schedWeek&&today<=we)?schedWeek:today));
-  ed.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>lessonDialog(null,b.dataset.add));
-  ed.querySelectorAll("[data-le]").forEach(b=>b.onclick=e=>{e.preventDefault();lessonDialog(db.lessons.find(l=>l.id===b.dataset.le));});
+  $("#swAdd").onclick=()=>lessonDialog(null,(today.getFullYear()===y&&today.getMonth()===m)||schedView!=="week"?todayS:ymd(new Date(y,m,1)));
+  ed.querySelectorAll("[data-add]").forEach(c=>c.onclick=e=>{if(e.target.closest("[data-le]"))return;lessonDialog(null,c.dataset.add);});
+  ed.querySelectorAll("[data-le]").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();lessonDialog(db.lessons.find(l=>l.id===b.dataset.le));});
   ed.querySelectorAll("[data-done]").forEach(c=>c.onchange=()=>{const l=db.lessons.find(l=>l.id===c.dataset.done);l.status=c.checked?"done":"todo";l.updatedAt=Date.now();save();renderEditor();});
   ed.querySelectorAll("[data-lt]").forEach(a=>a.onclick=e=>{e.preventDefault();textMode="read";gotoTab("texts",a.dataset.lt);});
   ed.querySelectorAll("[data-lm]").forEach(a=>a.onclick=e=>{e.preventDefault();gotoTab("materials",a.dataset.lm);});
-  if($("#swCopy"))$("#swCopy").onclick=()=>{
-    const s0=ymd(schedWeek),s1=ymd(we),src=db.lessons.filter(l=>l.date>=s0&&l.date<=s1&&(!schedStu||l.studentId===schedStu));
-    if(!src.length){alert("這一週沒有課可複製。");return;}
-    if(!confirm("把這一週的 "+src.length+" 堂課複製到下週？（狀態會重設為未上，課後備註不複製）"))return;
-    const now=Date.now();src.forEach((l,i)=>db.lessons.push({...l,id:uid(),date:ymd(addDays(parseYmd(l.date),7)),status:"todo",note:"",updatedAt:now+i}));
-    save();schedWeek=addDays(schedWeek,7);renderEditor();};
 }
 function lessonDialog(l,date){
   const isNew=!l;
@@ -758,18 +761,19 @@ function lessonDialog(l,date){
         <label>狀態<select id="ld_st"><option value="todo" ${x.status!=="done"?"selected":""}>未上</option><option value="done" ${x.status==="done"?"selected":""}>已上</option></select></label>
         <label class="full">課後備註<textarea id="ld_note" rows="3">${esc(x.note)}</textarea></label>
       </div>
-      <div class="ldlg-btns">${isNew?"":'<button class="btn danger" id="ld_del">刪除</button>'}<span class="sp"></span><button class="btn" id="ld_cancel">取消</button><button class="btn primary" id="ld_ok">儲存</button></div></div>`;
+      <div class="ldlg-btns">${isNew?"":'<button class="btn danger" id="ld_del">刪除</button>'}${isNew?"":'<button class="btn" id="ld_copy" title="複製一堂到下週同一天（狀態重設為未上）">複製到下週</button>'}<span class="sp"></span><button class="btn" id="ld_cancel">取消</button><button class="btn primary" id="ld_ok">儲存</button></div></div>`;
     const grab=()=>{x.date=$("#ld_date").value;x.time=$("#ld_time").value.trim();x.studentId=$("#ld_stu").value;x.subject=$("#ld_sub").value.trim();x.focus=$("#ld_focus").value;x.status=$("#ld_st").value;x.note=$("#ld_note").value;};
     ov.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{grab();x.textIds=x.textIds.filter(i=>i!==b.dataset.rt);draw();});
     ov.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{grab();x.materialIds=x.materialIds.filter(i=>i!==b.dataset.rm);draw();});
     $("#ld_addt").onchange=e=>{if(!e.target.value)return;grab();x.textIds.push(e.target.value);draw();};
     $("#ld_addm").onchange=e=>{if(!e.target.value)return;grab();x.materialIds.push(e.target.value);draw();};
     $("#ld_cancel").onclick=()=>ov.remove();
+    if($("#ld_copy"))$("#ld_copy").onclick=()=>{grab();db.lessons.push({...x,textIds:[...x.textIds],materialIds:[...x.materialIds],id:uid(),date:ymd(addDays(parseYmd(x.date),7)),status:"todo",note:"",updatedAt:Date.now()});Object.assign(l,x);save();ov.remove();renderEditor();};
     ov.onclick=e=>{if(e.target===ov)ov.remove();};
     if($("#ld_del"))$("#ld_del").onclick=()=>{if(!confirm("要刪除這堂課嗎？"))return;db.lessons=db.lessons.filter(i=>i.id!==x.id);save();ov.remove();renderEditor();};
     $("#ld_ok").onclick=()=>{grab();if(!parseYmd(x.date)){alert("請選擇日期。");return;}x.updatedAt=Date.now();
       if(isNew)db.lessons.push(x);else Object.assign(l,x);
-      const d=parseYmd(x.date);schedWeek=mondayOf(d);save();ov.remove();renderEditor();};
+      const d=parseYmd(x.date);schedWeek=new Date(d.getFullYear(),d.getMonth(),1);save();ov.remove();renderEditor();};
   }
   draw();
 }
