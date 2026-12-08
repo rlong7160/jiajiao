@@ -168,6 +168,9 @@
   .hb-cols.solo{grid-template-columns:minmax(0,1fr)}
   .hb-text{font-size:23px;line-height:2.1;letter-spacing:.04em;color:#222;max-width:46em}
   .hb-text p{margin:0 0 .5em;text-indent:2em}
+  .p-h2{font-weight:700;color:#2f6d9a;font-size:.8em;letter-spacing:.12em;margin:1.4em 0 .4em;padding-bottom:.15em;border-bottom:1px solid #cfdbe6}
+  .p-h3{font-weight:700;color:#444;font-size:.72em;letter-spacing:.06em;margin:.9em 0 .1em}
+  @media print{.p-h2,.p-h3{break-after:avoid;page-break-after:avoid}}
   .hb-text .nm{font-size:.5em;vertical-align:super;margin:0 1px}
   .hb-notes{position:sticky;top:0;max-height:calc(100vh - 150px);overflow:auto;border-left:2px dotted #8fc0d8;padding-left:16px;font-size:14px;line-height:1.75}
   .hb-notes b{font-weight:700}
@@ -343,7 +346,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r16</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r17</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -991,7 +994,8 @@ $("#importFile").onchange=async e=>{
     if(have.has(key(t))&&t.replace){
       // 2) 覆蓋：replace:true 的課文，用匯入檔裡有寫內容的欄位蓋掉舊的（空白欄位不動）
       const ex=db.texts.find(e=>key(e)===key(t));let ch=false;
-      fields.forEach(k=>{if(t[k]!=null&&String(t[k]).trim()&&ex[k]!==String(t[k])){ex[k]=String(t[k]);ch=true;}});
+      // structure:"" 明寫時可清空（合輯併成單篇）
+      fields.forEach(k=>{if(t[k]!=null&&(String(t[k]).trim()||k==="structure")&&ex[k]!==String(t[k])){ex[k]=String(t[k]);ch=true;}});
       if(ch){ex.updatedAt=now;replaced++;}else skipped.push(t.title);
       return;}
     if(have.has(key(t))){
@@ -1177,7 +1181,8 @@ function zyHTML(ch,rd){
 function paraHTML(text,cls,zhuyin){
   const zm=zhuyin?parseZhuyin(zhuyin):null;
   const ps=String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
-  return ps.map(p=>{const m=p.match(IMG_RE);if(m)return imgHTML(m[1],m[2]);
+  return ps.map(p=>{const hm=p.match(/^(#{2,3})\s*(.+)$/);if(hm)return `<div class="${hm[1].length===2?"p-h2":"p-h3"}">${esc(hm[2])}</div>`;
+    const m=p.match(IMG_RE);if(m)return imgHTML(m[1],m[2]);
     if(!zm||!zm.size)return `<p>${esc(p).replace(CIRCLED,'<span class="nm">$1</span>')}</p>`;
     let h="";for(const ch of p){if(zm.has(ch)){h+=zyHTML(ch,zm.get(ch));zm.delete(ch);}else h+=esc(ch).replace(CIRCLED,'<span class="nm">$1</span>');}
     return `<p>${h}</p>`;}).join("");
