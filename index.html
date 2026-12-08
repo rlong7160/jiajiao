@@ -75,7 +75,7 @@
   .mc-wd,.mc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.mc-wd div{text-align:center;padding:4px;color:#5d6b7a;font-size:13px;background:#f1f5fa;border:1px solid #dce3ec}
   .mc-grid{border-left:1px solid #dce3ec}.mc-c{min-height:104px;border-right:1px solid #dce3ec;border-bottom:1px solid #dce3ec;padding:3px;cursor:pointer;min-width:0;background:#fff}
   .mc-c:hover{background:#f7fafd}.mc-c.out{background:#fafbfc;color:#aab4c0}.mc-c.wk .mc-n{color:#b25555}.mc-c.today{background:#eaf2fb;box-shadow:inset 0 0 0 2px #2f5d8a}
-  .mc-c.hol:not(.today){background:#fff4f2}.mc-c.hol .mc-n{color:#b25555}.mc-h{font-weight:400;font-size:11px;margin-left:4px;color:#b25555}
+  .mc-c.hol:not(.today){background:#fdeceb}.mc-c.hol .mc-n{color:#b25555}.mc-h{display:block;font-weight:600;font-size:12px;margin:2px 0 3px;background:#e0524a;color:#fff;border-radius:3px;padding:0 5px;line-height:1.5}
   .mc-n{font-size:13px;font-weight:600;margin-bottom:2px}.mc-c.today .mc-n{color:#2f5d8a}
   .mc-l{font-size:12px;line-height:1.35;background:#e3edf8;border-left:3px solid #2f5d8a;border-radius:3px;padding:1px 4px;margin-bottom:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;color:#1d3f61}
   .mc-l.done{background:#e6f1e9;border-left-color:#7aa68a;color:#4c6556;text-decoration:line-through}.mc-t{font-weight:600}.mc-x{color:#52708f}
@@ -329,7 +329,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r10</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r11</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -679,8 +679,8 @@ function field(k,label,v,cls="",type="input",extra=""){
 /* 國定假日與補假（行政院人事行政總處公告，臺灣；目前收錄到 2028/1/1，之後要手動補） */
 const HOLIDAYS={"2026-12-25":"行憲紀念日",
 "2027-01-01":"元旦","2027-02-04":"小年夜","2027-02-05":"除夕","2027-02-06":"春節","2027-02-07":"春節","2027-02-08":"春節","2027-02-09":"春節補假","2027-02-10":"春節補假",
-"2027-02-27":"和平紀念日補假","2027-02-28":"和平紀念日","2027-03-01":"和平紀念日補假",
-"2027-04-03":"兒童節補假","2027-04-04":"兒童節","2027-04-05":"清明節","2027-04-06":"兒童節補假",
+"2027-02-28":"和平紀念日","2027-03-01":"和平紀念日補假",
+"2027-04-04":"兒童節","2027-04-05":"清明節","2027-04-06":"兒童節補假",
 "2027-04-30":"勞動節補假","2027-05-01":"勞動節","2027-06-09":"端午節","2027-09-15":"中秋節","2027-09-28":"教師節",
 "2027-10-10":"國慶日","2027-10-11":"國慶日補假","2027-10-25":"光復節","2027-12-24":"行憲紀念日補假","2027-12-25":"行憲紀念日","2027-12-31":"元旦補假","2028-01-01":"元旦"};
 let schedWeek=null,schedStu="",schedView="week";
@@ -723,7 +723,7 @@ function renderSchedule(ed){
   }else{
     const up=lessons.filter(l=>(l.date||"")>=todayS);
     let last="";
-    body='<div class="sch-up">'+(up.map(l=>{let h="";if(l.date!==last){last=l.date;const d=parseYmd(l.date);h=`<div class="sl-h">${d?`${d.getMonth()+1}/${d.getDate()}（週${WD[d.getDay()]}）`:esc(l.date||"未定日期")}${l.date===todayS?" 今天":""}</div>`;}return h+lessonCard(l);}).join("")||'<div class="sd-none">今天以後沒有安排的課。</div>')+'</div>';
+    body='<div class="sch-up">'+(up.map(l=>{let h="";if(l.date!==last){last=l.date;const d=parseYmd(l.date);h=`<div class="sl-h">${d?`${d.getMonth()+1}/${d.getDate()}（週${WD[d.getDay()]}）`:esc(l.date||"未定日期")}${l.date===todayS?" 今天":""}${HOLIDAYS[l.date]?` <span class="mc-h" style="display:inline-block">${HOLIDAYS[l.date]}</span>`:""}</div>`;}return h+lessonCard(l);}).join("")||'<div class="sd-none">今天以後沒有安排的課。</div>')+'</div>';
   }
   const tl=lessons.filter(l=>l.date===todayS);
   ed.innerHTML=`<div class="sched">
@@ -734,7 +734,7 @@ function renderSchedule(ed){
       <span class="sp"></span>
       <button class="btn primary" id="swAdd">＋ 新增課程</button>
     </div>
-    <div class="sch-today">今天 ${today.getMonth()+1}/${today.getDate()}（週${WD[today.getDay()]}）：${tl.length?tl.map(l=>`${esc(l.time||"")} ${esc(stuName(l.studentId))}${(l.textIds||[]).length?"・"+esc((db.texts.find(t=>t.id===l.textIds[0])||{}).title||""):""}`).join("；"):"沒有課"}</div>
+    <div class="sch-today">今天 ${today.getMonth()+1}/${today.getDate()}（週${WD[today.getDay()]}${HOLIDAYS[todayS]?"・"+HOLIDAYS[todayS]:""}）：${tl.length?tl.map(l=>`${esc(l.time||"")} ${esc(stuName(l.studentId))}${(l.textIds||[]).length?"・"+esc((db.texts.find(t=>t.id===l.textIds[0])||{}).title||""):""}`).join("；"):"沒有課"}</div>
     ${db.students.length?"":'<div class="banner">還沒有學生資料，請先到「學生」分頁新增。</div>'}
     ${body}</div>`;
   ed.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>{schedView=b.dataset.sv;renderEditor();});
