@@ -44,6 +44,14 @@
   main.side-off{grid-template-columns:1fr}
   main.side-off .list{display:none}
   main.side-off #editor{padding-top:44px}
+  #fsBtn{position:fixed;top:8px;right:12px;z-index:60;border:1px solid var(--line);background:#fff;color:#2f5d8a;font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+  #fsBtn:hover{background:#e8eff7}
+  body.fs header,body.fs .banner{display:none!important}
+  body.fs main{height:100vh}
+  body.fs main{grid-template-columns:1fr}
+  body.fs .list,body.fs #sideToggle{display:none}
+  body.fs #fsBtn{opacity:.55}body.fs #fsBtn:hover{opacity:1}
+  @media print{#fsBtn{display:none}}
   #sideToggle{position:absolute;top:8px;left:0;z-index:30;border:1px solid var(--line);border-left:none;background:#fff;color:#4a6280;font-size:12px;padding:6px 8px 6px 6px;border-radius:0 8px 8px 0;cursor:pointer;box-shadow:1px 1px 3px rgba(0,0,0,.12)}
   #sideToggle:hover{background:#e8eff7}
   main:not(.side-off) #sideToggle{left:340px}
@@ -289,7 +297,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r5</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1208-r6</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -308,6 +316,7 @@
 </header>
 <div class="banner hidden" id="banner"></div>
 <main id="mainWrap">
+  <button id="fsBtn" title="全螢幕閱讀：收起標題列與選單（按 Esc 離開）">⛶ 全螢幕</button>
   <button id="sideToggle" title="收合／展開左側選單"></button>
   <section class="list">
     <div class="filters" id="filters"></div>
@@ -317,6 +326,13 @@
 </main>
 
 <script>
+(function(){const b=()=>document.getElementById("fsBtn");
+  function set(on){document.body.classList.toggle("fs",on);b().textContent=on?"✕ 離開全螢幕":"⛶ 全螢幕";
+    try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
+      if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}}
+  window.addEventListener("DOMContentLoaded",()=>{b().onclick=()=>set(!document.body.classList.contains("fs"));
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("fs"))set(false);});
+    document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&document.body.classList.contains("fs")){document.body.classList.remove("fs");b().textContent="⛶ 全螢幕";}});});})();
 (function(){const m=()=>document.getElementById("mainWrap"),b=()=>document.getElementById("sideToggle");
   function apply(off){m().classList.toggle("side-off",off);b().textContent=off?"▶ 選單":"◀ 收合";localStorage.setItem("jiajiao-side-off",off?"1":"0");}
   window.addEventListener("DOMContentLoaded",()=>{apply(localStorage.getItem("jiajiao-side-off")==="1"||(localStorage.getItem("jiajiao-side-off")===null&&window.innerWidth<1000));b().onclick=()=>apply(!m().classList.contains("side-off"));});})();
