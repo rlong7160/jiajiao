@@ -97,6 +97,16 @@
   .ldlg-ov{position:fixed;inset:0;background:rgba(20,30,45,.4);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px}
   .ldlg{background:#fff;border-radius:10px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:16px 18px}.ldlg h3{margin:0 0 10px}
   .ldlg-btns{display:flex;gap:8px;margin-top:12px}.ldlg-btns .sp{flex:1}
+  .tpick{position:relative;margin-top:4px}.tpick input{width:100%;box-sizing:border-box}
+  .tp-list{display:none;position:absolute;left:0;right:0;top:100%;z-index:5;background:#fff;border:1px solid #c9d4e0;border-radius:6px;box-shadow:0 6px 18px rgba(20,30,45,.18);max-height:min(320px,46vh);overflow:auto;margin-top:2px}
+  .tpick.open .tp-list{display:block}
+  .tp-r{padding:5px 10px;cursor:pointer;font-size:14px;color:#1f2d3a;line-height:1.45;display:flex;gap:8px;align-items:baseline}
+  .tp-r.kid{padding-left:28px}.tp-r.act,.tp-r:hover{background:var(--accent-soft)}
+  .tp-r.dis{color:#9aa5b1;cursor:default;background:none}
+  .tp-m{font-size:11px;color:#7a8794}.tp-g{font-size:11px;color:#2f5d8a;margin-left:auto;white-space:nowrap}
+  .tp-sec{padding:3px 10px 1px 20px;font-size:12px;color:#2f5d8a;font-weight:600}
+  .tp-none{padding:8px 10px;color:#7a8794;font-size:13px}
+  @media print{.ldlg-ov{display:none!important}}
   @media print{.sch-bar,.lc-edit,.sd-add,.lc-chk{display:none}.sch-week{grid-template-columns:repeat(7,1fr)}.sd,.lc{break-inside:avoid}}
   #sideToggle{position:absolute;top:8px;left:0;z-index:30;border:1px solid var(--line);border-left:none;background:#fff;color:#4a6280;font-size:12px;padding:6px 8px 6px 6px;border-radius:0 8px 8px 0;cursor:pointer;box-shadow:1px 1px 3px rgba(0,0,0,.12)}
   #sideToggle:hover{background:#e8eff7}
@@ -129,7 +139,7 @@
   .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   .grid .wide{grid-column:span 2}
   .grid .full{grid-column:1/-1}
-  label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  label,.lbl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
   .actions{display:flex;gap:8px;margin:18px 0 6px}
   .chips{display:flex;flex-wrap:wrap;gap:6px}
   .chip{background:var(--accent-soft);color:var(--accent);padding:3px 10px;border-radius:12px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
@@ -346,7 +356,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r19</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r20</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -806,25 +816,86 @@ function renderSchedule(ed){
   $("#pgTag").onchange=e=>{schedTag=e.target.value;const open=[...ed.querySelectorAll(".pg-s")].map(d=>d.open);renderEditor();ed.querySelectorAll(".pg-s").forEach((d,i)=>d.open=open[i]);};
   ed.querySelectorAll(".pg-s").forEach(d=>d.ontoggle=()=>{});
 }
+/* 依課文庫目錄（左側清單）的順序列出：合輯在其位置，成員依章收在底下 */
+function catalogRows(lib){
+  const has=t=>!!t.lib===lib;
+  const colls=db.texts.filter(x=>has(x)&&(x.structure||"").trim());
+  const memberOf=new Set();colls.forEach(c=>collMembers(c).forEach(o=>memberOf.add(o.t.id)));
+  const rep=x=>{if((x.structure||"").trim()){const m=collMembers(x);if(m.length)return m.reduce((a,o)=>db.texts.indexOf(o.t)<db.texts.indexOf(a)?o.t:a,m[0].t);}return x;};
+  const top=db.texts.filter(x=>has(x)&&((x.structure||"").trim()||!memberOf.has(x.id))).sort((a,b)=>cmpText(rep(a),rep(b))||(db.texts.indexOf(a)-db.texts.indexOf(b)));
+  const rows=[];
+  top.forEach(x=>{
+    if((x.structure||"").trim()){rows.push({t:x,coll:true});collMembers(x).forEach(o=>rows.push({t:o.t,kid:true,sec:o.sec,parent:x}));}
+    else rows.push({t:x});
+  });
+  return rows;
+}
+function textPicker(box,lib,chosen,onPick,ph,quiet){
+  const all=catalogRows(lib);
+  box.className="tpick";
+  box.innerHTML=`<input type="search" autocomplete="off" placeholder="${esc(ph)}"><div class="tp-list"></div>`;
+  const inp=box.querySelector("input"),lst=box.querySelector(".tp-list");
+  let act=-1;
+  const hay=t=>[t.title,t.author,t.era,t.category,t.tags,t.source].filter(Boolean).join(" ").toLowerCase();
+  const meta=t=>[t.era,t.author].filter(Boolean).join("・");
+  function list(){
+    const q=inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const hit=t=>q.every(w=>hay(t).includes(w));
+    const collHit=new Set();
+    if(q.length)all.forEach(r=>{if(r.coll&&hit(r.t))collHit.add(r.t.id);});
+    const out=[];
+    all.forEach(r=>{
+      if(!q.length){out.push(r);return;}
+      if(r.coll){if(collHit.has(r.t.id)||all.some(k=>k.parent===r.t&&hit(k.t)))out.push(r);}
+      else if(r.kid){if(collHit.has(r.parent.id)||hit(r.t))out.push(r);}
+      else if(hit(r.t))out.push(r);
+    });
+    let last=null,lastP=null,html="",n=0;
+    out.forEach(r=>{
+      if(r.kid){if(r.parent!==lastP){lastP=r.parent;last=null;}if(r.sec&&r.sec!==last){html+=`<div class="tp-sec">${esc(r.sec)}</div>`;last=r.sec;}}else{lastP=null;last=null;}
+      const dis=chosen.includes(r.t.id);
+      const tags=tagList(r.t.tags).length?`<span class="tp-g">${esc(tagList(r.t.tags).join("、"))}</span>`:"";
+      html+=`<div class="tp-r${r.kid?" kid":""}${dis?" dis":""}" ${dis?"":`data-pick="${r.t.id}"`}><span>${r.coll?"📚 ":""}${esc(r.t.title||"(未命名)")}${dis?"（已加入）":""}</span><span class="tp-m">${esc(meta(r.t))}</span>${tags}</div>`;
+      if(!dis)n++;
+    });
+    lst.innerHTML=html||`<div class="tp-none">找不到符合「${esc(inp.value.trim())}」的${lib?"文本":"課文"}</div>`;
+    act=-1;
+    lst.querySelectorAll("[data-pick]").forEach(d=>{d.onmousedown=e=>e.preventDefault();d.onclick=e=>{e.stopPropagation();onPick(d.dataset.pick);};});
+  }
+  const opts=()=>[...lst.querySelectorAll("[data-pick]")];
+  const mark=()=>{const o=opts();o.forEach((d,i)=>d.classList.toggle("act",i===act));if(o[act])o[act].scrollIntoView({block:"nearest"});};
+  inp.onfocus=()=>{if(quiet){quiet=false;return;}box.classList.add("open");list();};
+  inp.onclick=()=>{if(!box.classList.contains("open")){box.classList.add("open");list();}};
+  inp.oninput=()=>{box.classList.add("open");list();if(inp.value.trim()){act=0;mark();}};
+  inp.onblur=()=>setTimeout(()=>box.classList.remove("open"),120);
+  inp.onkeydown=e=>{
+    const o=opts();
+    if(e.key==="ArrowDown"){e.preventDefault();if(!box.classList.contains("open")){box.classList.add("open");list();return;}act=Math.min(o.length-1,act+1);mark();}
+    else if(e.key==="ArrowUp"){e.preventDefault();act=Math.max(0,act-1);mark();}
+    else if(e.key==="Enter"){e.preventDefault();if(o[act])onPick(o[act].dataset.pick);}
+    else if(e.key==="Escape"&&box.classList.contains("open")){e.preventDefault();e.stopPropagation();box.classList.remove("open");}
+  };
+  return inp;
+}
 function lessonDialog(l,date,preset){
   const isNew=!l;
   const x=l?{...l,textIds:[...(l.textIds||[])],materialIds:[...(l.materialIds||[])]}:{id:uid(),date:date||ymd(new Date()),time:"",studentId:schedStu||(db.students[0]||{}).id||"",subject:"國文",textIds:[...((preset&&preset.textIds)||[])],materialIds:[],focus:"",status:"todo",note:"",updatedAt:Date.now()};
   const ov=document.createElement("div");ov.className="ldlg-ov";document.body.appendChild(ov);
   const chipsOf=lib=>x.textIds.map(id=>{const t=db.texts.find(t=>t.id===id);return t&&!!t.lib===lib?`<span class="chip">${esc(t.title)}<button data-rt="${id}" title="移除">×</button></span>`:"";}).join("")||'<span class="muted">尚未選擇</span>';
+  let ldFocus=null;
   function draw(){
-    const mem=new Set();db.texts.filter(c=>(c.structure||"").trim()).forEach(c=>collMembers(c).forEach(o=>mem.add(o.t.id)));const ts=db.texts.filter(t=>!x.textIds.includes(t.id)&&!mem.has(t.id));const tsE=textsByEra(ts.filter(t=>!t.lib)),rds=textsByEra(ts.filter(t=>t.lib)),ms=db.materials.filter(m=>!x.materialIds.includes(m.id));
     ov.innerHTML=`<div class="ldlg"><h3>${isNew?"新增課程":"編輯課程"}</h3>
       <div class="grid">
         <label>日期<input type="date" id="ld_date" value="${esc(x.date)}">${HOLIDAYS[x.date]?`<span class="muted" style="color:#b25555">國定假日：${HOLIDAYS[x.date]}</span>`:""}${BREAKS[x.date]?`<span class="muted" style="color:#2f8a6e">${BREAKS[x.date]}</span>`:""}</label>
         <label>時間<input id="ld_time" value="${esc(x.time)}" placeholder="如：19:00-21:00"></label>
         <label>學生<select id="ld_stu"><option value="">（未選）</option>${db.students.map(s=>`<option value="${s.id}" ${x.studentId===s.id?"selected":""}>${esc(s.name||"(未命名)")}${s.grade?"（"+esc(s.grade)+"）":""}</option>`).join("")}</select></label>
         <label>科目<input id="ld_sub" list="ld_subs" value="${esc(x.subject)}"><datalist id="ld_subs">${SUBJECTS.map(s=>`<option value="${s}">`).join("")}</datalist></label>
-        <label class="full">課文
+        <div class="full lbl">課文
           <div class="chips">${chipsOf(false)}</div>
-          <select id="ld_addt"><option value="">＋ 加入課文…</option>${tsE.map(t=>`<option value="${t.id}">${esc(eraTitle(t))}</option>`).join("")}</select></label>
-        <label class="full">閱讀文本
+          <div id="ld_addt"></div></div>
+        <div class="full lbl">閱讀文本
           <div class="chips">${chipsOf(true)}</div>
-          <select id="ld_addr"><option value="">＋ 從文本庫加入…</option>${rds.map(t=>`<option value="${t.id}">${esc(eraTitle(t))}</option>`).join("")}</select></label>
+          <div id="ld_addr"></div></div>
         ${x.materialIds.length?`<label class="full">教材（舊資料）
           <div class="chips">${x.materialIds.map(id=>{const m=db.materials.find(m=>m.id===id);return m?`<span class="chip">${esc(m.title||"(未命名)")}<button data-rm="${id}" title="移除">×</button></span>`:"";}).join("")}</div></label>`:""}
         <label class="full">本次教學重點／進度<textarea id="ld_focus" rows="4" placeholder="如：項脊軒志第 3～5 段、字音字形">${esc(x.focus)}</textarea></label>
@@ -835,8 +906,10 @@ function lessonDialog(l,date,preset){
     const grab=()=>{x.date=$("#ld_date").value;x.time=$("#ld_time").value.trim();x.studentId=$("#ld_stu").value;x.subject=$("#ld_sub").value.trim();x.focus=$("#ld_focus").value;x.status=$("#ld_st").value;x.note=$("#ld_note").value;};
     ov.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{grab();x.textIds=x.textIds.filter(i=>i!==b.dataset.rt);draw();});
     ov.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{grab();x.materialIds=x.materialIds.filter(i=>i!==b.dataset.rm);draw();});
-    $("#ld_addt").onchange=e=>{if(!e.target.value)return;grab();x.textIds.push(e.target.value);draw();};
-    $("#ld_addr").onchange=e=>{if(!e.target.value)return;grab();x.textIds.push(e.target.value);draw();};
+    const pick=(sel,lib,ph)=>textPicker($(sel),lib,x.textIds,id=>{grab();if(!x.textIds.includes(id))x.textIds.push(id);ldFocus=sel;draw();},ph,ldFocus===sel);
+    pick("#ld_addt",false,"＋ 加入課文：點這裡看目錄，或直接打篇名、作者、標籤搜尋");
+    pick("#ld_addr",true,"＋ 從文本庫加入：點這裡看目錄，或打字搜尋");
+    if(ldFocus){const i=$(ldFocus+" input");ldFocus=null;if(i)i.focus();}
     $("#ld_cancel").onclick=()=>ov.remove();
     if($("#ld_copy"))$("#ld_copy").onclick=()=>{grab();db.lessons.push({...x,textIds:[...x.textIds],materialIds:[...x.materialIds],id:uid(),date:ymd(addDays(parseYmd(x.date),7)),status:"todo",note:"",updatedAt:Date.now()});Object.assign(l,x);save();ov.remove();renderEditor();};
     ov.onclick=e=>{if(e.target===ov)ov.remove();};
