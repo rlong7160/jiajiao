@@ -356,7 +356,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r21</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r22</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -445,7 +445,13 @@ async function connect(handle){
 }
 function normalize(d){return {version:1,students:d.students||[],texts:d.texts||[],authors:d.authors||[],materials:d.materials||[],lessons:d.lessons||[],deleted:(d.deleted&&typeof d.deleted==="object"&&!Array.isArray(d.deleted))?d.deleted:{}};}
 /* 刪除紀錄：合併其他裝置的資料時，已刪除的項目不會再被加回來 */
-function markDeleted(id){if(!id)return;(db.deleted=db.deleted||{})[id]=Date.now();}
+const ITEM_KEY={
+  texts:t=>(t.title||"").trim()?"t|"+(t.title||"").trim()+"|"+(t.author||"").trim()+"|"+(t.lib?"r":""):null,
+  authors:a=>(a.name||"").trim()?"a|"+(a.name||"").trim():null,
+  students:s=>(s.name||"").trim()?"s|"+(s.name||"").trim():null,
+  materials:m=>null,lessons:l=>null};
+/* 同時記 id 和「篇名＋作者」等名稱：兩台各自匯入的同一篇課文 id 不同，靠名稱也認得出來 */
+function markDeleted(x,k){if(!x||!x.id)return;const d=db.deleted=db.deleted||{},now=Date.now();d[x.id]=now;const kk=k&&ITEM_KEY[k]&&ITEM_KEY[k](x);if(kk)d[kk]=now;}
 
 let saveTimer=null;
 function save(){
@@ -944,7 +950,7 @@ function lessonDialog(l,date,preset){
     $("#ld_cancel").onclick=()=>ov.remove();
     if($("#ld_copy"))$("#ld_copy").onclick=()=>{grab();db.lessons.push({...x,textIds:[...x.textIds],materialIds:[...x.materialIds],id:uid(),date:ymd(addDays(parseYmd(x.date),7)),status:"todo",note:"",updatedAt:Date.now()});Object.assign(l,x);save();ov.remove();renderEditor();};
     ov.onclick=e=>{if(e.target===ov)ov.remove();};
-    if($("#ld_del"))$("#ld_del").onclick=()=>{if(!confirm("要刪除這堂課嗎？"))return;db.lessons=db.lessons.filter(i=>i.id!==x.id);markDeleted(x.id);save();ov.remove();renderEditor();};
+    if($("#ld_del"))$("#ld_del").onclick=()=>{if(!confirm("要刪除這堂課嗎？"))return;db.lessons=db.lessons.filter(i=>i.id!==x.id);markDeleted(x,"lessons");save();ov.remove();renderEditor();};
     $("#ld_ok").onclick=()=>{grab();if(!parseYmd(x.date)){alert("請選擇日期。");return;}x.updatedAt=Date.now();
       if(isNew)db.lessons.push(x);else Object.assign(l,x);
       const d=parseYmd(x.date);schedWeek=new Date(d.getFullYear(),d.getMonth(),1);save();ov.remove();renderEditor();};
@@ -1035,7 +1041,7 @@ function renderEditor(){
   $("#delBtn").onclick=()=>{
     const name=x.title||x.name||"這個項目";
     if(!confirm(`確定要刪除「${name}」嗎？`))return;
-    const arr=collection();arr.splice(arr.indexOf(x),1);markDeleted(x.id);
+    const arr=collection();arr.splice(arr.indexOf(x),1);markDeleted(x,tab);
     if(tab==="texts")db.materials.forEach(m=>m.textIds=(m.textIds||[]).filter(id=>id!==x.id));
     selId=null;save();render();
   };
@@ -1071,7 +1077,7 @@ function isFullData(d){
 }
 /* 合併另一台裝置的全部資料：
    ・同一筆（同 id，或課文同篇名＋作者、作者同名、學生同名）以「最後修改時間」較新的為準；
-     較新的那份空白的欄位不會把另一份已有的內容清掉；課文標籤一律合在一起。
+     較新的那份沒有的欄位會保留；課文標籤一律合在一起。
    ・只在一邊有的就加進來；在任一台刪除過的不會再加回來。 */
 async function mergeAll(inc,fname){
   inc=normalize(JSON.parse(JSON.stringify(inc)));
@@ -1081,12 +1087,8 @@ async function mergeAll(inc,fname){
   const del=db.deleted=db.deleted||{};
   Object.entries(inc.deleted||{}).forEach(([id,t])=>{if(!del[id]||del[id]<t)del[id]=t;});
   const ts=x=>+x.updatedAt||0;
-  const isDel=x=>del[x.id]&&del[x.id]>=ts(x);
-  const keyOf={
-    texts:t=>(t.title||"").trim()?"t|"+(t.title||"").trim()+"|"+(t.author||"").trim()+"|"+(t.lib?"r":""):null,
-    authors:a=>(a.name||"").trim()?"a|"+(a.name||"").trim():null,
-    students:s=>(s.name||"").trim()?"s|"+(s.name||"").trim():null,
-    materials:m=>null,lessons:l=>null};
+  const isDelIn=(x,k)=>{const kk=k&&keyOf[k](x);return (del[x.id]&&del[x.id]>=ts(x))||(kk&&del[kk]&&del[kk]>=ts(x));};
+  const keyOf=ITEM_KEY;
   const idMap={};const stat={};const newTexts=[];
   const COLLS=["students","authors","texts","materials","lessons"];
   // 1) 先對應 id（兩台各自建立的同一篇課文 id 不同）
@@ -1105,14 +1107,13 @@ async function mergeAll(inc,fname){
     inc[k].forEach(x0=>{
       if(!x0||!x0.id)return;
       const x={...x0,id:mid(x0.id)};
-      if(isDel(x)||isDel(x0))return;
+      if(isDelIn(x,k)||isDelIn(x0,k))return;
       const ex=byId.get(x.id);
       if(!ex){if(k==="texts"){newTexts.push(x);byId.set(x.id,x);return;}db[k].push(x);byId.set(x.id,x);st.add++;return;}
       let ch=false;
       if(ts(x)>ts(ex)){
         Object.keys(x).forEach(f=>{if(f==="id"||f==="tags")return;const v=x[f];
-          const empty=v==null||(typeof v==="string"&&!v.trim())||(Array.isArray(v)&&!v.length);
-          if(empty&&ex[f]!=null&&!(typeof ex[f]==="string"&&!ex[f].trim()))return;
+          if(v===undefined)return; // 舊版資料沒有這個欄位才略過；明寫空白（例如合輯改回單篇）照樣更新
           if(JSON.stringify(ex[f])!==JSON.stringify(v)){ex[f]=Array.isArray(v)?[...v]:v;ch=true;}});
       }
       if(k==="texts"||k==="materials"){const cur=tagList(ex.tags),add=tagList(x.tags).filter(g=>!cur.includes(g));if(add.length){ex.tags=cur.concat(add).join("、");ch=true;}}
@@ -1126,7 +1127,7 @@ async function mergeAll(inc,fname){
   }
   // 3) 在另一台刪除過的，這台也刪掉（這台之後又改過的保留）
   let removed=0;
-  COLLS.forEach(k=>{const before=db[k].length;db[k]=db[k].filter(x=>!isDel(x));removed+=before-db[k].length;});
+  COLLS.forEach(k=>{const before=db[k].length;db[k]=db[k].filter(x=>!isDelIn(x,k));removed+=before-db[k].length;});
   {const ok=new Set(db.texts.map(t=>t.id));db.materials.forEach(m=>m.textIds=(m.textIds||[]).filter(id=>ok.has(id)));db.lessons.forEach(l=>l.textIds=(l.textIds||[]).filter(id=>ok.has(id)));}
   if(selId&&!collection()?.some(x=>x.id===selId))selId=null;
   await save();render();
@@ -1149,7 +1150,7 @@ $("#importFile").onchange=async e=>{
   const rkey=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
   const toDel=db.texts.filter(t=>rlist.some(r=>r&&r.title&&(r.title||"").trim()===(t.title||"").trim()&&(!r.author||rkey(r)===rkey(t))));
   if(toDel.length&&confirm("這個匯入檔要刪除下列課文：\n"+toDel.map(t=>"・"+t.title+(t.author?"（"+t.author+"）":"")).join("\n")+"\n\n確定刪除嗎？（按「取消」只略過刪除，其他內容照常匯入）")){
-    const ids=new Set(toDel.map(t=>t.id));ids.forEach(markDeleted);
+    const ids=new Set(toDel.map(t=>t.id));toDel.forEach(t=>markDeleted(t,"texts"));
     db.texts=db.texts.filter(t=>!ids.has(t.id));
     db.materials.forEach(m=>m.textIds=(m.textIds||[]).filter(id=>!ids.has(id)));
     if(ids.has(selId))selId=null;removed=ids.size;
