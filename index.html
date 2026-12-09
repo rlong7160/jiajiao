@@ -346,7 +346,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r18</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r19</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -879,6 +879,7 @@ function renderEditor(){
       ${field("intro","題解與作者介紹",x.intro,"full","textarea",'rows="6"')}
       ${field("basics","基本知識（文體、時代背景、文學常識等；可用教材內容的格式）",x.basics||"","full","textarea",'rows="8"')}
       ${field("litHistory","文學史知識（文學流派、文體演變、在文學史上的地位等；可用教材內容的格式；補充框：用「[[補充]]」一行開頭、「[[/補充]]」一行結尾框起來；橫向時間軸：「[[時間軸]]」＋每行「年份｜標題｜副標｜說明」；依年數按比例的年表：「[[年表]]」＋「朝｜起年｜迄年｜年號｜皇帝」「事｜年份｜標題｜說明」，空一行結束）",x.litHistory||"","full","textarea",'rows="8"')}
+      ${x.lib?field("pairing","對讀建議（顯示在文章後面）",x.pairing||"","full","textarea",'rows="6"'):""}
       ${field("zhuyin","注音標註（在字的右側加小注音；每行：字｜注音，例：脊｜ㄐㄧˊ；同一個字只標原文第一次出現的位置）",x.zhuyin||"","full","textarea",'rows="6" placeholder="脊｜ㄐㄧˊ\n閤｜ㄍㄜˊ\n葺｜ㄑㄧˋ"')}
       ${field("handout","教材內容（接在課文後面，閱讀頁會排版成講義）",x.handout||"","full","textarea",'rows="16" placeholder="## 字音字形\n- 闔門：ㄏㄜˊ，關門\n\n## 課文分析\n[[原文 1]]\n第一段寫……\n\n## 練習題\n1. 下列何者……\n答：(B)"')}
       <p class="muted full" style="margin:-6px 0 4px;font-size:13px">教材格式：「## 」開頭是大標題、「### 」是小標題；空一行分段；「- 」開頭是條列；「1. 」開頭是題號；「&gt; 」開頭是引文框；**粗體**；「答：」開頭的行是答案（學生版會藏起來）；[[原文 2]] 會插入原文第 2 段、[[注釋 ③]] 會插入第 ③ 條注釋，課文改了這裡也會跟著變；插圖寫 ![圖說](教材檔案/檔名.png)（題解裡也可以用）。</p>
@@ -995,7 +996,7 @@ $("#importFile").onchange=async e=>{
     let ch=false;AUTHOR_FIELDS.forEach(k=>{if(a[k]&&!String(ex[k]||"").trim()){ex[k]=String(a[k]);ch=true;}});if(ch){ex.updatedAt=Date.now();aFilled++;}});
   const key=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
   const have=new Set(db.texts.map(key));
-  const fields=["basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source"];
+  const fields=["basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing"];
   let added=0,tagged=0,replaced=0,skipped=[];const now=Date.now();
   list.forEach((t,i)=>{
     if(!t||!t.title)return;
@@ -1223,6 +1224,7 @@ function renderBook(x){
     if((x.basics||"").trim()) h+=`<div class="v-label">基本知識</div><div class="v-intro">${mdHTML(x,x.basics)}</div>`;
     if((x.litHistory||"").trim()) h+=`<div class="v-label">文學史知識</div><div class="v-intro">${mdHTML(x,x.litHistory)}</div>`;
     if(hasT) h+=`<div class="v-label">課文</div><div class="v-text">${paraHTML(x.original,"",x.zhuyin)}</div>`;
+    if((x.pairing||"").trim()) h+=`<div class="v-label">對讀建議</div><div class="v-intro">${paraHTML(x.pairing)}</div>`;
     h+=`</div>`;
     if(!hasT) h+=empty;
     if(hasN) h+=`<div class="vb v-notes"><div class="v-label">注釋</div>${notesHTML(x.notes)}</div>`;
@@ -1235,6 +1237,7 @@ function renderBook(x){
     h+=`<div class="hb-cols ${hasN?"":"solo"}"><div><div class="hb-sec">課文</div>${hasT?`<div class="hb-text kai">${paraHTML(x.original,"",x.zhuyin)}</div>`:empty}</div>`;
     if(hasN) h+=`<div><div class="hb-sec">注釋</div><div class="hb-notes">${notesHTML(x.notes)}</div></div>`;
     h+=`</div>`;
+    if((x.pairing||"").trim()) h+=`<div class="hb-sec">對讀建議</div><div class="hb-intro">${paraHTML(x.pairing)}</div>`;
   }
   return h+memberOfHTML(x)+handoutHTML(x)+(stuView?"":mine)+`</div>`;
 }
