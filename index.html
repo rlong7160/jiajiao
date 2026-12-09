@@ -80,6 +80,9 @@
   .mc-n{font-size:13px;font-weight:600;margin-bottom:2px}.mc-c.today .mc-n{color:#2f5d8a}
   .mc-l{font-size:12px;line-height:1.35;background:#e3edf8;border-left:3px solid #2f5d8a;border-radius:3px;padding:2px 4px;margin-bottom:2px;overflow:hidden;cursor:pointer;color:#1d3f61}
   .mc-l.done{background:#e6f1e9;border-left-color:#7aa68a;color:#4c6556;text-decoration:line-through}.mc-t{font-weight:600}.mc-1,.mc-2{overflow:hidden;text-overflow:ellipsis}.mc-2{color:#1d3f61;font-weight:500;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .mc-3{font-size:10.5px;color:#5b6f84;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mc-3 em{font-style:normal;background:#fff;border-radius:6px;padding:0 4px;margin-left:3px;color:#2f5d8a}
+  .mc-l.done .mc-3{color:#6f8576}
+  .lc-tx{display:inline-flex;align-items:baseline;gap:4px;flex-wrap:wrap}.lc-au{font-size:12px;color:#7a8794}
   @media print{.mc-c{min-height:90px}.mc-c,.mc-l{break-inside:avoid}}
   .sch-stu{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.sch-stu button.on{background:#2f5d8a;color:#fff;border-color:#2f5d8a}.sch-stu small{margin-left:5px;opacity:.75}
   .sch-cols{display:flex;gap:14px;align-items:flex-start}.sch-main{flex:1;min-width:0}
@@ -356,7 +359,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r22</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r23</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -738,6 +741,7 @@ function addDays(d,n){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate())
 const WD=["日","一","二","三","四","五","六"];
 function stuName(id){const s=db.students.find(s=>s.id===id);return s?s.name||"(未命名)":"";}
 function lessonSort(a,b){return (a.date||"").localeCompare(b.date||"")||(a.time||"").localeCompare(b.time||"");}
+const shortAuthor=a=>String(a||"").replace(/[（(][^）)]*[）)]/g,"").trim();
 function lessonCard(l){
   const texts=(l.textIds||[]).map(id=>db.texts.find(t=>t.id===id)).filter(Boolean);
   const mats=(l.materialIds||[]).map(id=>db.materials.find(m=>m.id===id)).filter(Boolean);
@@ -746,7 +750,7 @@ function lessonCard(l){
     <label class="lc-chk" title="標為已上／未上"><input type="checkbox" data-done="${l.id}" ${done?"checked":""}></label>
     <div class="lc-main">
       <div class="lc-top"><span class="lc-time">${esc(l.time||"未定時間")}</span><b>${esc(stuName(l.studentId)||"(未選學生)")}</b><span class="lc-sub">${esc(l.subject||"國文")}</span>${done?'<span class="lc-st">已上</span>':""}</div>
-      ${texts.length||mats.length?`<div class="lc-links">${texts.map(t=>`<a href="#" data-lt="${t.id}">📖 ${esc(t.title)}</a>`).join("")}${mats.map(m=>`<a href="#" data-lm="${m.id}">📄 ${esc(m.title||"(未命名)")}</a>`).join("")}</div>`:""}
+      ${texts.length||mats.length?`<div class="lc-links">${texts.map(t=>`<span class="lc-tx"><a href="#" data-lt="${t.id}">📖 ${esc(t.title)}</a>${shortAuthor(t.author)?`<span class="lc-au">${esc(shortAuthor(t.author))}</span>`:""}${tagList(t.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("")}</span>`).join("")}${mats.map(m=>`<a href="#" data-lm="${m.id}">📄 ${esc(m.title||"(未命名)")}</a>`).join("")}</div>`:""}
       ${l.focus?`<div class="lc-focus">${esc(l.focus).replace(/\n/g,"<br>")}</div>`:""}
       ${l.note?`<div class="lc-note">課後：${esc(l.note).replace(/\n/g,"<br>")}</div>`:""}
       <div><a href="#" class="lc-edit" data-le="${l.id}">編輯</a></div>
@@ -794,7 +798,8 @@ function exportScheduleTxt(stuId,list,rangeLabel,fileTag){
       if(L[L.length-1]!=="")L.push("");
       L.push("■ "+(d?`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（週${WD[d.getDay()]}）`:(l.date||"未定日期"))+(HOLIDAYS[l.date]?"　"+HOLIDAYS[l.date]:""));}
     const texts=(l.textIds||[]).map(id=>db.texts.find(t=>t.id===id)).filter(Boolean);
-    const cls=texts.filter(t=>!t.lib).map(t=>"〈"+t.title+"〉"),rds=texts.filter(t=>t.lib).map(t=>"〈"+t.title+"〉");
+    const lab=t=>"〈"+t.title+"〉"+(shortAuthor(t.author)?"（"+shortAuthor(t.author)+"）":"")+(tagList(t.tags).length?"［"+tagList(t.tags).join("、")+"］":"");
+    const cls=texts.filter(t=>!t.lib).map(lab),rds=texts.filter(t=>t.lib).map(lab);
     const mats=(l.materialIds||[]).map(id=>(db.materials.find(m=>m.id===id)||{}).title).filter(Boolean);
     L.push(`  ${l.time||"未定時間"}　${l.subject||"國文"}　${l.status==="done"?"［已上］":"［未上］"}`);
     if(cls.length)L.push("    課文："+cls.join("、"));
@@ -822,8 +827,8 @@ function renderSchedule(ed){
     body='<div class="mc-wd">'+WD.map(w=>`<div>${w}</div>`).join("")+'</div><div class="mc-grid">';
     for(let i=0;i<n;i++){const d=addDays(start,i),s=ymd(d),ls=lessons.filter(l=>l.date===s);
       body+=`<div class="mc-c ${d.getMonth()!==m?"out":""} ${s===todayS?"today":""} ${d.getDay()%6===0?"wk":""} ${HOLIDAYS[s]?"hol":""}" data-add="${s}"><div class="mc-n">${d.getMonth()!==m||d.getDate()===1?(d.getMonth()+1)+"/":""}${d.getDate()}</div>${HOLIDAYS[s]?`<span class="mc-h">${HOLIDAYS[s]}</span>`:""}${BREAKS[s]?`<span class="mc-h mc-b">${BREAKS[s]}</span>`:""}
-        ${ls.map(l=>{const t=(l.textIds||[]).map(id=>(db.texts.find(t=>t.id===id)||{}).title).filter(Boolean).join("、");
-          return `<div class="mc-l ${l.status==="done"?"done":""}" data-le="${l.id}" title="${esc([l.time,l.subject,t,l.focus].filter(Boolean).join("　"))}"><div class="mc-1"><span class="mc-t">${esc(l.time||"未定時間")}</span></div>${t?`<div class="mc-2">📖 ${esc(t)}</div>`:`<div class="mc-2">${esc(l.subject||"")}</div>`}</div>`;}).join("")}</div>`;}
+        ${ls.map(l=>{const tx=(l.textIds||[]).map(id=>db.texts.find(t=>t.id===id)).filter(Boolean);const t=tx.map(x=>x.title+(shortAuthor(x.author)?"（"+shortAuthor(x.author)+"）":"")+(tagList(x.tags).length?"［"+tagList(x.tags).join("、")+"］":"")).join("、");
+          return `<div class="mc-l ${l.status==="done"?"done":""}" data-le="${l.id}" title="${esc([l.time,l.subject,t,l.focus].filter(Boolean).join("　"))}"><div class="mc-1"><span class="mc-t">${esc(l.time||"未定時間")}</span></div>${tx.length?tx.map(x=>`<div class="mc-2">📖 ${esc(x.title)}</div>${shortAuthor(x.author)||tagList(x.tags).length?`<div class="mc-3">${esc(shortAuthor(x.author))}${tagList(x.tags).map(g=>`<em>${esc(g)}</em>`).join("")}</div>`:""}`).join(""):`<div class="mc-2">${esc(l.subject||"")}</div>`}</div>`;}).join("")}</div>`;}
     body+="</div>";
   }else{
     const up=lessons.filter(l=>(l.date||"")>=todayS);
