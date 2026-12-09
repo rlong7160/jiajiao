@@ -356,7 +356,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r20</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r21</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -366,11 +366,9 @@
   </nav>
   <div class="status"><span class="dot" id="dot"></span><span id="statusText">尚未連結資料夾</span>
     <button class="btn" id="connectBtn">選擇「家教」資料夾</button>
-    <button class="btn" id="importBtn" title="從 JSON 檔匯入課文。已有的同名同作者課文會略過；匯入檔標明要更新或刪除的才會更動（刪除前會先問）">匯入課文</button>
-    <button class="btn" id="exportBtn" title="把全部資料（課文、作者、學生…）存成一個備份檔，可放進 OneDrive 或用「檔案」App 保存">匯出備份</button>
-    <button class="btn" id="restoreBtn" title="用備份檔還原全部資料（會取代這台裝置上現有的資料，還原前會先問）">匯入備份</button>
+    <button class="btn" id="importBtn" title="匯入任何資料檔：「匯出全部資料」存的檔（學生、課表、課文、作者、教材）會和這台裝置的資料合併，同一筆以較新的修改為準，不會整份蓋掉；課文／文本匯入檔照舊只新增或補資料">匯入</button>
+    <button class="btn" id="exportBtn" title="把這台裝置上的全部資料（學生、課表、課文、文本、作者、教材）存成一個檔，拿到另一台裝置按「匯入」就會合併">匯出全部資料</button>
     <button class="btn" id="fsBtn" title="全螢幕閱讀：收起標題列與選單（按 Esc 離開）">⛶ 全螢幕</button>
-    <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
     <input type="file" id="importFile" accept=".json,application/json" style="display:none">
   </div>
 </header>
@@ -445,7 +443,9 @@ async function connect(handle){
   setStatus(true,"已連結：「"+dirHandle.name+"」資料夾，自動存檔");
   render();
 }
-function normalize(d){return {version:1,students:d.students||[],texts:d.texts||[],authors:d.authors||[],materials:d.materials||[],lessons:d.lessons||[]};}
+function normalize(d){return {version:1,students:d.students||[],texts:d.texts||[],authors:d.authors||[],materials:d.materials||[],lessons:d.lessons||[],deleted:(d.deleted&&typeof d.deleted==="object"&&!Array.isArray(d.deleted))?d.deleted:{}};}
+/* 刪除紀錄：合併其他裝置的資料時，已刪除的項目不會再被加回來 */
+function markDeleted(id){if(!id)return;(db.deleted=db.deleted||{})[id]=Date.now();}
 
 let saveTimer=null;
 function save(){
@@ -465,7 +465,7 @@ function save(){
 if(/^https?:$/.test(location.protocol)&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 async function startup(){
   if(!fsSupported){
-    showBanner("這個瀏覽器（iPad／手機）不能直接存到資料夾，資料會存在這台裝置的瀏覽器裡。請按 Safari 的「分享」→「加入主畫面」，之後從主畫面圖示開啟；資料用右上角「匯出備份」「匯入備份」和電腦搬移。");
+    showBanner("這個瀏覽器（iPad／手機）不能直接存到資料夾，資料會存在這台裝置的瀏覽器裡。請按 Safari 的「分享」→「加入主畫面」，之後從主畫面圖示開啟；資料用右上角「匯出全部資料」「匯入」和電腦合併。");
     try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
     $("#connectBtn").classList.add("hidden");
     const b=localStorage.getItem(LS_KEY);if(b)db=normalize(JSON.parse(b));
@@ -683,7 +683,7 @@ function renderTextTree(el,list){
       }
     }else if(inList.has(x.id))rows.push(textItemHTML(x,false));
   });
-  if(!rows.length){el.innerHTML=`<div class="empty">${db.texts.some(inLib)?"找不到符合的項目":LIB?"還沒有文本。按「＋ 新增文本」貼上看到的文章，或用「匯入課文」匯入。":"還沒有資料，按上面的按鈕新增"}</div>`;return;}
+  if(!rows.length){el.innerHTML=`<div class="empty">${db.texts.some(inLib)?"找不到符合的項目":LIB?"還沒有文本。按「＋ 新增文本」貼上看到的文章，或用「匯入」匯入。":"還沒有資料，按上面的按鈕新增"}</div>`;return;}
   el.innerHTML=rows.join("");
   el.querySelectorAll(".item").forEach(d=>d.onclick=e=>{
     const tg=e.target.closest("[data-tog]");
@@ -770,6 +770,36 @@ function progressPanel(stuId){
     <select id="pgTag"><option value="">全部標籤</option>${allTextTags().map(g=>`<option ${tag===g?"selected":""}>${esc(g)}</option>`).join("")}</select>
     ${sec("none","尚未安排","pg-none",true)}${sec("todo","已排課（尚未上）","pg-todo",false)}${sec("done","已教完","pg-done",false)}</aside>`;
 }
+/* 課表輸出成文字檔（.txt） */
+function downloadFile(name,text,type){
+  const blob=new Blob([text],{type});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+}
+function exportScheduleTxt(stuId,list,rangeLabel,fileTag){
+  const s=db.students.find(s=>s.id===stuId)||{};
+  const name=s.name||"(未命名)";
+  const ind=(txt,pre)=>{const w=pre.length+pre.replace(/^\s+/,"").length;return String(txt||"").trim().split(/\r?\n/).map((l,i)=>(i?" ".repeat(w):pre)+l).join("\r\n");};
+  const L=[`課表　${name}${s.grade?"（"+s.grade+"）":""}　${rangeLabel}`,`輸出時間：${new Date().toLocaleString("zh-TW",{hour12:false})}`,""];
+  if(!list.length)L.push("（這段期間沒有安排的課）");
+  let last=null;
+  [...list].sort(lessonSort).forEach(l=>{
+    if(l.date!==last){last=l.date;const d=parseYmd(l.date);
+      if(L[L.length-1]!=="")L.push("");
+      L.push("■ "+(d?`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（週${WD[d.getDay()]}）`:(l.date||"未定日期"))+(HOLIDAYS[l.date]?"　"+HOLIDAYS[l.date]:""));}
+    const texts=(l.textIds||[]).map(id=>db.texts.find(t=>t.id===id)).filter(Boolean);
+    const cls=texts.filter(t=>!t.lib).map(t=>"〈"+t.title+"〉"),rds=texts.filter(t=>t.lib).map(t=>"〈"+t.title+"〉");
+    const mats=(l.materialIds||[]).map(id=>(db.materials.find(m=>m.id===id)||{}).title).filter(Boolean);
+    L.push(`  ${l.time||"未定時間"}　${l.subject||"國文"}　${l.status==="done"?"［已上］":"［未上］"}`);
+    if(cls.length)L.push("    課文："+cls.join("、"));
+    if(rds.length)L.push("    閱讀文本："+rds.join("、"));
+    if(mats.length)L.push("    教材："+mats.join("、"));
+    if((l.focus||"").trim())L.push(ind(l.focus,"    重點："));
+    if((l.note||"").trim())L.push(ind(l.note,"    課後："));
+  });
+  L.push("","共 "+list.length+" 堂");
+  downloadFile(`課表_${name}_${fileTag}.txt`,"﻿"+L.join("\r\n")+"\r\n","text/plain;charset=utf-8");
+}
 function renderSchedule(ed){
   const today=new Date(),todayS=ymd(today);
   if(!db.students.some(s=>s.id===schedStu))schedStu="";
@@ -799,13 +829,14 @@ function renderSchedule(ed){
     <div class="sch-bar">
       <span class="seg"><button data-sv="week" class="${schedView==="week"?"on":""}">月曆</button><button data-sv="up" class="${schedView==="up"?"on":""}">之後的課</button></span>
       ${schedView==="week"?`<button class="btn" id="swPrev">◀</button><b class="sch-range">${y} 年 ${m+1} 月</b><button class="btn" id="swNext">▶</button><button class="btn" id="swNow">今天</button>`:""}
-      <span class="sp"></span><button class="btn primary" id="swAdd">＋ 新增課程</button>
+      <span class="sp"></span><button class="btn" id="swTxt" title="${schedView==="week"?"把這個月的課表":"把今天以後的課"}存成文字檔（.txt）">輸出文字檔</button><button class="btn primary" id="swAdd">＋ 新增課程</button>
     </div>
     <div class="sch-today">今天 ${today.getMonth()+1}/${today.getDate()}（週${WD[today.getDay()]}${HOLIDAYS[todayS]?"・"+HOLIDAYS[todayS]:""}${BREAKS[todayS]?"・"+BREAKS[todayS]:""}）${esc(stuName(schedStu))}：${tl.length?tl.map(l=>`${esc(l.time||"")}${(l.textIds||[]).length?" "+esc((db.texts.find(t=>t.id===l.textIds[0])||{}).title||""):""}`).join("；"):"沒有課"}</div>
     <div class="sch-cols"><div class="sch-main">${body}</div>${progressPanel(schedStu)}</div></div>`;
   bindStu();
   ed.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>{schedView=b.dataset.sv;renderEditor();});
   if($("#swPrev")){$("#swPrev").onclick=()=>{schedWeek=new Date(y,m-1,1);renderEditor();};$("#swNext").onclick=()=>{schedWeek=new Date(y,m+1,1);renderEditor();};$("#swNow").onclick=()=>{schedWeek=new Date(today.getFullYear(),today.getMonth(),1);renderEditor();};}
+  $("#swTxt").onclick=()=>{const list=schedView==="week"?lessons.filter(l=>{const d=parseYmd(l.date);return d&&d.getFullYear()===y&&d.getMonth()===m;}):lessons.filter(l=>(l.date||"")>=todayS);exportScheduleTxt(schedStu,list,schedView==="week"?`${y} 年 ${m+1} 月`:`${today.getMonth()+1}/${today.getDate()} 以後的課`,schedView==="week"?`${y}${String(m+1).padStart(2,"0")}`:"之後");};
   $("#swAdd").onclick=()=>lessonDialog(null,(today.getFullYear()===y&&today.getMonth()===m)||schedView!=="week"?todayS:ymd(new Date(y,m,1)));
   ed.querySelectorAll("[data-add]").forEach(c=>c.onclick=e=>{if(e.target.closest("[data-le]"))return;lessonDialog(null,c.dataset.add);});
   ed.querySelectorAll("[data-le]").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();lessonDialog(db.lessons.find(l=>l.id===b.dataset.le));});
@@ -913,7 +944,7 @@ function lessonDialog(l,date,preset){
     $("#ld_cancel").onclick=()=>ov.remove();
     if($("#ld_copy"))$("#ld_copy").onclick=()=>{grab();db.lessons.push({...x,textIds:[...x.textIds],materialIds:[...x.materialIds],id:uid(),date:ymd(addDays(parseYmd(x.date),7)),status:"todo",note:"",updatedAt:Date.now()});Object.assign(l,x);save();ov.remove();renderEditor();};
     ov.onclick=e=>{if(e.target===ov)ov.remove();};
-    if($("#ld_del"))$("#ld_del").onclick=()=>{if(!confirm("要刪除這堂課嗎？"))return;db.lessons=db.lessons.filter(i=>i.id!==x.id);save();ov.remove();renderEditor();};
+    if($("#ld_del"))$("#ld_del").onclick=()=>{if(!confirm("要刪除這堂課嗎？"))return;db.lessons=db.lessons.filter(i=>i.id!==x.id);markDeleted(x.id);save();ov.remove();renderEditor();};
     $("#ld_ok").onclick=()=>{grab();if(!parseYmd(x.date)){alert("請選擇日期。");return;}x.updatedAt=Date.now();
       if(isNew)db.lessons.push(x);else Object.assign(l,x);
       const d=parseYmd(x.date);schedWeek=new Date(d.getFullYear(),d.getMonth(),1);save();ov.remove();renderEditor();};
@@ -1004,7 +1035,7 @@ function renderEditor(){
   $("#delBtn").onclick=()=>{
     const name=x.title||x.name||"這個項目";
     if(!confirm(`確定要刪除「${name}」嗎？`))return;
-    const arr=collection();arr.splice(arr.indexOf(x),1);
+    const arr=collection();arr.splice(arr.indexOf(x),1);markDeleted(x.id);
     if(tab==="texts")db.materials.forEach(m=>m.textIds=(m.textIds||[]).filter(id=>id!==x.id));
     selId=null;save();render();
   };
@@ -1025,39 +1056,100 @@ function renderEditor(){
   }
 }
 
-/* ---------- 匯入課文（只新增，不覆蓋） ---------- */
+/* ---------- 匯出全部資料／匯入（合併） ---------- */
 $("#exportBtn").onclick=()=>{
-  const blob=new Blob([JSON.stringify(db,null,1)],{type:"application/json"});
   const d=new Date(),p=n=>String(n).padStart(2,"0");
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-  a.download="家教資料_備份_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+".json";
-  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+  const out={type:"jiajiao-all",exportedAt:d.toISOString(),...db};
+  downloadFile("家教資料_全部_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+".json",JSON.stringify(out,null,1),"application/json");
 };
-$("#restoreBtn").onclick=()=>{$("#restoreFile").value="";$("#restoreFile").click();};
-$("#restoreFile").onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  try{
-    const d=JSON.parse(await f.text());
-    if(!d||!Array.isArray(d.texts))throw new Error("這不是備份檔（找不到 texts）");
-    if(!confirm("要用「"+f.name+"」還原嗎？\n\n這會取代這台裝置上現有的全部資料：課文 "+d.texts.length+" 篇、作者 "+(d.authors||[]).length+" 位、學生 "+(d.students||[]).length+" 位。\n（建議先按「匯出備份」留一份目前的資料）"))return;
-    db=normalize(d);selId=null;await save();render();
-    alert("已還原。");
-  }catch(err){alert("還原失敗："+err.message);}
-};
+/* 是不是「全部資料」檔：新版有 type 標記；舊版備份檔有學生或課表，或課文帶 id */
+function isFullData(d){
+  if(!d||Array.isArray(d))return false;
+  if(d.type==="jiajiao-all")return true;
+  if(d.type)return false;
+  return Array.isArray(d.texts)&&(Array.isArray(d.students)||Array.isArray(d.lessons))&&d.texts.every(t=>t&&t.id);
+}
+/* 合併另一台裝置的全部資料：
+   ・同一筆（同 id，或課文同篇名＋作者、作者同名、學生同名）以「最後修改時間」較新的為準；
+     較新的那份空白的欄位不會把另一份已有的內容清掉；課文標籤一律合在一起。
+   ・只在一邊有的就加進來；在任一台刪除過的不會再加回來。 */
+async function mergeAll(inc,fname){
+  inc=normalize(JSON.parse(JSON.stringify(inc)));
+  const cnt=k=>(inc[k]||[]).length;
+  if(!confirm("要把「"+fname+"」合併進這台裝置的資料嗎？\n\n檔案裡有：學生 "+cnt("students")+" 位、課表 "+cnt("lessons")+" 堂、課文與文本 "+cnt("texts")+" 篇、作者 "+cnt("authors")+" 位、教材 "+cnt("materials")+" 份。\n\n同一筆資料以較新的修改為準，兩邊各自新增的都會保留，不會整份蓋掉。"))return;
+  const now=Date.now();
+  const del=db.deleted=db.deleted||{};
+  Object.entries(inc.deleted||{}).forEach(([id,t])=>{if(!del[id]||del[id]<t)del[id]=t;});
+  const ts=x=>+x.updatedAt||0;
+  const isDel=x=>del[x.id]&&del[x.id]>=ts(x);
+  const keyOf={
+    texts:t=>(t.title||"").trim()?"t|"+(t.title||"").trim()+"|"+(t.author||"").trim()+"|"+(t.lib?"r":""):null,
+    authors:a=>(a.name||"").trim()?"a|"+(a.name||"").trim():null,
+    students:s=>(s.name||"").trim()?"s|"+(s.name||"").trim():null,
+    materials:m=>null,lessons:l=>null};
+  const idMap={};const stat={};const newTexts=[];
+  const COLLS=["students","authors","texts","materials","lessons"];
+  // 1) 先對應 id（兩台各自建立的同一篇課文 id 不同）
+  COLLS.forEach(k=>{
+    const byId=new Map(db[k].map(x=>[x.id,x])),byKey=new Map();
+    db[k].forEach(x=>{const kk=keyOf[k](x);if(kk&&!byKey.has(kk))byKey.set(kk,x);});
+    inc[k].forEach(x=>{if(byId.has(x.id))return;const kk=keyOf[k](x);if(kk&&byKey.has(kk))idMap[x.id]=byKey.get(kk).id;});
+  });
+  const mid=id=>idMap[id]||id;
+  inc.lessons.forEach(l=>{l.studentId=mid(l.studentId);l.textIds=(l.textIds||[]).map(mid);l.materialIds=(l.materialIds||[]).map(mid);});
+  inc.materials.forEach(m=>{m.textIds=(m.textIds||[]).map(mid);});
+  // 2) 逐筆合併
+  COLLS.forEach(k=>{
+    const st=stat[k]={add:0,upd:0};
+    const byId=new Map(db[k].map(x=>[x.id,x]));
+    inc[k].forEach(x0=>{
+      if(!x0||!x0.id)return;
+      const x={...x0,id:mid(x0.id)};
+      if(isDel(x)||isDel(x0))return;
+      const ex=byId.get(x.id);
+      if(!ex){if(k==="texts"){newTexts.push(x);byId.set(x.id,x);return;}db[k].push(x);byId.set(x.id,x);st.add++;return;}
+      let ch=false;
+      if(ts(x)>ts(ex)){
+        Object.keys(x).forEach(f=>{if(f==="id"||f==="tags")return;const v=x[f];
+          const empty=v==null||(typeof v==="string"&&!v.trim())||(Array.isArray(v)&&!v.length);
+          if(empty&&ex[f]!=null&&!(typeof ex[f]==="string"&&!ex[f].trim()))return;
+          if(JSON.stringify(ex[f])!==JSON.stringify(v)){ex[f]=Array.isArray(v)?[...v]:v;ch=true;}});
+      }
+      if(k==="texts"||k==="materials"){const cur=tagList(ex.tags),add=tagList(x.tags).filter(g=>!cur.includes(g));if(add.length){ex.tags=cur.concat(add).join("、");ch=true;}}
+      if(ch){ex.updatedAt=Math.max(ts(ex),ts(x));st.upd++;}
+    });
+  });
+  // 這台沒有的課文／文本先問：可能是這台已經刪掉或併進合輯的舊資料
+  if(newTexts.length){
+    const show=newTexts.slice(0,12).map(t=>"・"+(t.title||"(未命名)")+(t.lib?"（文本）":"")).join("\n")+(newTexts.length>12?"\n…等 "+newTexts.length+" 篇":"");
+    if(confirm("檔案裡有 "+newTexts.length+" 篇這台裝置沒有的課文／文本：\n"+show+"\n\n要加進來嗎？\n（如果是這台已經刪掉或併進合輯的舊課文，請按「取消」，只合併學生、課表和其他更新）")){newTexts.forEach(x=>db.texts.push(x));stat.texts.add=newTexts.length;}
+  }
+  // 3) 在另一台刪除過的，這台也刪掉（這台之後又改過的保留）
+  let removed=0;
+  COLLS.forEach(k=>{const before=db[k].length;db[k]=db[k].filter(x=>!isDel(x));removed+=before-db[k].length;});
+  {const ok=new Set(db.texts.map(t=>t.id));db.materials.forEach(m=>m.textIds=(m.textIds||[]).filter(id=>ok.has(id)));db.lessons.forEach(l=>l.textIds=(l.textIds||[]).filter(id=>ok.has(id)));}
+  if(selId&&!collection()?.some(x=>x.id===selId))selId=null;
+  await save();render();
+  const nm={students:"學生",lessons:"課表",texts:"課文與文本",authors:"作者",materials:"教材"};
+  const parts=["students","lessons","texts","authors","materials"].map(k=>stat[k].add||stat[k].upd?`${nm[k]}：新增 ${stat[k].add}、更新 ${stat[k].upd}`:"").filter(Boolean);
+  alert("合併完成。\n"+(parts.join("\n")||"兩邊資料一樣，沒有需要變更的。")+(removed?"\n依另一台的刪除紀錄移除 "+removed+" 筆":"")+(dirHandle?"\n已存進資料夾。":"\n目前只存在瀏覽器裡。"));
+}
+/* ---------- 匯入課文／文本匯入檔（只新增或補資料） ---------- */
 $("#importBtn").onclick=()=>{$("#importFile").value="";$("#importFile").click();};
 $("#importFile").onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   let data;try{data=JSON.parse(await f.text());}catch(err){alert("讀不懂這個檔案："+err.message);return;}
+  if(isFullData(data)){await mergeAll(data,f.name);return;}
   const list=Array.isArray(data)?data:(data.texts||[]);
   const alist=Array.isArray(data)?[]:(data.authors||[]);
   const rlist=Array.isArray(data)?[]:(data.remove||[]);
-  if(!list.length&&!alist.length&&!rlist.length){alert("檔案裡沒有課文。");return;}
+  if(!list.length&&!alist.length&&!rlist.length){alert("這個檔案裡沒有可匯入的資料。");return;}
   // 1) 刪除：remove 清單（篇名＋作者），先確認
   let removed=0;
   const rkey=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
   const toDel=db.texts.filter(t=>rlist.some(r=>r&&r.title&&(r.title||"").trim()===(t.title||"").trim()&&(!r.author||rkey(r)===rkey(t))));
   if(toDel.length&&confirm("這個匯入檔要刪除下列課文：\n"+toDel.map(t=>"・"+t.title+(t.author?"（"+t.author+"）":"")).join("\n")+"\n\n確定刪除嗎？（按「取消」只略過刪除，其他內容照常匯入）")){
-    const ids=new Set(toDel.map(t=>t.id));
+    const ids=new Set(toDel.map(t=>t.id));ids.forEach(markDeleted);
     db.texts=db.texts.filter(t=>!ids.has(t.id));
     db.materials.forEach(m=>m.textIds=(m.textIds||[]).filter(id=>!ids.has(id)));
     if(ids.has(selId))selId=null;removed=ids.size;
