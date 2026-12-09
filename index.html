@@ -346,11 +346,11 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r17</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r18</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
-    <button data-tab="materials">教材庫</button>
+    <button data-tab="readings">文本庫</button>
     <button data-tab="students">學生</button>
     <button data-tab="schedule">課表</button>
   </nav>
@@ -394,6 +394,10 @@ const FILE_DIR="教材檔案";
 const LS_KEY="jiajiao-data-backup";
 
 let db={version:1,students:[],texts:[],authors:[],materials:[],lessons:[]};
+/* 文本庫：和課文存在同一個 db.texts，以 lib:"reading" 區分；LIB=true 表示目前在文本庫 */
+let LIB=false;
+const inLib=t=>!!(t&&t.lib)===LIB;
+const navKey=()=>tab==="texts"&&LIB?"readings":tab;
 let dirHandle=null;
 let textMode="read";
 let evEdit=false;
@@ -496,7 +500,7 @@ async function openAttachment(name){
 /* ---------- 畫面 ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
-  tab=b.dataset.tab;selId=null;filter={q:"",grade:"",type:"",tag:"",cat:"",sort:filter&&filter.sort||"era"};render();
+  LIB=b.dataset.tab==="readings";tab=LIB?"texts":b.dataset.tab;selId=null;filter={q:"",grade:"",type:"",tag:"",cat:"",sort:filter&&filter.sort||"era"};render();
 });
 
 const opts=(arr,v,blank)=>(blank!==undefined?`<option value="">${blank}</option>`:"")+arr.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
@@ -507,11 +511,11 @@ function render(){$("#mainWrap").classList.toggle("sched-on",tab==="schedule");r
 function renderFilters(){
   const f=$("#filters");
   if(tab==="schedule"){f.innerHTML="";return;}
-  const addLabel={texts:"＋ 新增課文",authors:"＋ 新增作者",materials:"＋ 新增教材",students:"＋ 新增學生"}[tab];
+  const addLabel={texts:LIB?"＋ 新增文本":"＋ 新增課文",authors:"＋ 新增作者",materials:"＋ 新增教材",students:"＋ 新增學生"}[tab];
   f.innerHTML=`<input id="q" placeholder="搜尋…" value="${esc(filter.q)}">
     <div class="row">${tab==="texts"||tab==="materials"?`<select id="fg">${opts(GRADES,filter.grade,"全部年級")}</select>`:""}
     ${tab==="materials"?`<select id="ft">${opts(MAT_TYPES,filter.type,"全部類型")}</select>`:""}
-    ${tab==="texts"?`<select id="fsort" title="排序"><option value="era" ${filter.sort==="era"?"selected":""}>時代</option><option value="grade" ${filter.sort==="grade"?"selected":""}>年級冊次</option></select><select id="ftag" title="標籤">${opts(allTextTags(),filter.tag,"全部標籤")}</select><select id="fcat" title="分類">${opts(CATEGORIES.concat(["(未分類)"]),filter.cat,"全部分類")}</select>`:""}</div>
+    ${tab==="texts"?`<select id="fsort" title="排序"><option value="era" ${filter.sort==="era"?"selected":""}>時代</option><option value="grade" ${filter.sort==="grade"?"selected":""}>年級冊次</option></select><select id="ftag" title="標籤">${opts(allTextTags(LIB),filter.tag,"全部標籤")}</select><select id="fcat" title="分類">${opts(CATEGORIES.concat(["(未分類)"]),filter.cat,"全部分類")}</select>`:""}</div>
     <button class="btn primary" id="addBtn">${addLabel}</button>${tab==="texts"?`<button class="btn" id="tocBtn" title="依分類與成文時間排列的目錄">📑 目錄</button>`:""}${tab==="authors"?`<button class="btn" id="fillAuthorsBtn" title="把課文庫裡出現的作者，還沒有資料的都建一筆空白的">從課文庫補上作者</button>`:""}`;
   $("#q").oninput=e=>{filter.q=e.target.value;renderList();};
   if($("#fg"))$("#fg").onchange=e=>{filter.grade=e.target.value;renderList();};
@@ -574,7 +578,7 @@ function authorCardHTML(x,vertical){
   const tl=timelineHTML(a.events,true);
   return `<div class="hb-sec">作者</div><div class="hb-intro au-card"><div class="au-top">${authorHead(a)}<a href="#" data-open-author="${a.id}">作者資料 ›</a></div>${free?`<div class="au-free">${paraHTML(free)}</div>`:""}${tl?`<div class="au-evh">生平大事記</div>${tl}`:""}</div>`;
 }
-function gotoTab(t,id){tab=t;selId=id;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));render();$("#editor").scrollTop=0;}
+function gotoTab(t,id){tab=t;selId=id;if(t==="texts")LIB=!!(db.texts.find(x=>x.id===id)||{}).lib;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===navKey()));render();$("#editor").scrollTop=0;}
 
 function collection(){return {texts:db.texts,authors:db.authors,materials:db.materials,students:db.students}[tab];}
 
@@ -599,7 +603,7 @@ function textsByEra(list){
 }
 function eraTitle(t){const e=(t.era||"").trim();return (e?"〔"+e+"〕":"")+t.title+((t.structure||"").trim()?"（合輯）":"")+(tagList(t.tags).length?"　["+tagList(t.tags).join("、")+"]":"");}
 function tagList(v){return String(v||"").split(/[,，、]/).map(t=>t.trim()).filter(Boolean);}
-function allTextTags(){const set=new Set();db.texts.forEach(t=>tagList(t.tags).forEach(g=>set.add(g)));return [...set];}
+function allTextTags(lib=false){const set=new Set();db.texts.filter(t=>!!t.lib===lib).forEach(t=>tagList(t.tags).forEach(g=>set.add(g)));return [...set];}
 function renderList(){
   const el=$("#items");
   if(tab==="schedule"){el.innerHTML="";return;}
@@ -607,6 +611,7 @@ function renderList(){
   let list=collection().filter(x=>{
     if(filter.grade&&x.grade!==filter.grade)return false;
     if(filter.type&&x.type!==filter.type)return false;
+    if(tab==="texts"&&!inLib(x))return false;
     if(tab==="texts"&&filter.tag&&!tagList(x.tags).includes(filter.tag))return false;
     if(tab==="texts"&&filter.cat&&(filter.cat==="(未分類)"?!!(x.category||"").trim():(x.category||"")!==filter.cat))return false;
     if(!q)return true;
@@ -643,7 +648,7 @@ function textItemHTML(x,child,secLabel){
 }
 function renderTextTree(el,list){
   const filtering=!!(filter.q.trim()||filter.grade||filter.tag||filter.cat);
-  const colls=db.texts.filter(x=>(x.structure||"").trim());
+  const colls=db.texts.filter(x=>inLib(x)&&(x.structure||"").trim());
   const memberOf=new Map();
   colls.forEach(c=>collMembers(c).forEach(o=>memberOf.set(o.t.id,true)));
   const inList=new Set(list.map(x=>x.id));
@@ -652,7 +657,7 @@ function renderTextTree(el,list){
   const rows=[];
   const shown=new Set();
   const rep=x=>{if((x.structure||"").trim()){const m=collMembers(x);if(m.length)return m.reduce((a,o)=>db.texts.indexOf(o.t)<db.texts.indexOf(a)?o.t:a,m[0].t);}return x;};
-  const top=db.texts.filter(x=>(x.structure||"").trim()||!memberOf.has(x.id)).sort((a,b)=>{const ra=rep(a),rb=rep(b);return cmpText(ra,rb)||(db.texts.indexOf(a)-db.texts.indexOf(b));});
+  const top=db.texts.filter(x=>inLib(x)&&((x.structure||"").trim()||!memberOf.has(x.id))).sort((a,b)=>{const ra=rep(a),rb=rep(b);return cmpText(ra,rb)||(db.texts.indexOf(a)-db.texts.indexOf(b));});
   top.forEach(x=>{
     if((x.structure||"").trim()){
       const mem=collMembers(x);
@@ -668,7 +673,7 @@ function renderTextTree(el,list){
       }
     }else if(inList.has(x.id))rows.push(textItemHTML(x,false));
   });
-  if(!rows.length){el.innerHTML=`<div class="empty">${db.texts.length?"找不到符合的項目":"還沒有資料，按上面的按鈕新增"}</div>`;return;}
+  if(!rows.length){el.innerHTML=`<div class="empty">${db.texts.some(inLib)?"找不到符合的項目":LIB?"還沒有文本。按「＋ 新增文本」貼上看到的文章，或用「匯入課文」匯入。":"還沒有資料，按上面的按鈕新增"}</div>`;return;}
   el.innerHTML=rows.join("");
   el.querySelectorAll(".item").forEach(d=>d.onclick=e=>{
     const tg=e.target.closest("[data-tog]");
@@ -687,6 +692,7 @@ function addNew(){
   else if(tab==="authors")x=blankAuthor("");
   else if(tab==="materials")x={id:uid(),title:"",type:filter.type||"講義",grade:filter.grade||"",content:"",files:[],textIds:[],tags:"",updatedAt:now};
   else x={id:uid(),name:"",grade:"",edition:"",note:"",updatedAt:now};
+  if(tab==="texts"&&LIB){x.lib="reading";x.source="";}
   collection().push(x);selId=x.id;save();renderList();renderEditor();
   setTimeout(()=>$("#editor [data-k]")?.focus(),0);
 }
@@ -733,7 +739,7 @@ function lessonCard(l){
 let schedTag="";
 function textProgress(stuId){
   const toColl=new Map();db.texts.filter(c=>(c.structure||"").trim()).forEach(c=>collMembers(c).forEach(o=>toColl.set(o.t.id,c.id)));
-  const units=db.texts.filter(t=>(t.structure||"").trim()||!toColl.has(t.id));
+  const units=db.texts.filter(t=>!t.lib&&((t.structure||"").trim()||!toColl.has(t.id)));
   const info=new Map(units.map(u=>[u.id,{t:u,done:[],todo:[]}]));
   db.lessons.filter(l=>l.studentId===stuId).forEach(l=>(l.textIds||[]).forEach(id=>{const r=info.get(toColl.get(id)||id);if(r)(l.status==="done"?r.done:r.todo).push(l.date||"");}));
   const out={done:[],todo:[],none:[]};
@@ -804,8 +810,9 @@ function lessonDialog(l,date,preset){
   const isNew=!l;
   const x=l?{...l,textIds:[...(l.textIds||[])],materialIds:[...(l.materialIds||[])]}:{id:uid(),date:date||ymd(new Date()),time:"",studentId:schedStu||(db.students[0]||{}).id||"",subject:"國文",textIds:[...((preset&&preset.textIds)||[])],materialIds:[],focus:"",status:"todo",note:"",updatedAt:Date.now()};
   const ov=document.createElement("div");ov.className="ldlg-ov";document.body.appendChild(ov);
+  const chipsOf=lib=>x.textIds.map(id=>{const t=db.texts.find(t=>t.id===id);return t&&!!t.lib===lib?`<span class="chip">${esc(t.title)}<button data-rt="${id}" title="移除">×</button></span>`:"";}).join("")||'<span class="muted">尚未選擇</span>';
   function draw(){
-    const mem=new Set();db.texts.filter(c=>(c.structure||"").trim()).forEach(c=>collMembers(c).forEach(o=>mem.add(o.t.id)));const ts=db.texts.filter(t=>!x.textIds.includes(t.id)&&!mem.has(t.id));const tsE=textsByEra(ts),ms=db.materials.filter(m=>!x.materialIds.includes(m.id));
+    const mem=new Set();db.texts.filter(c=>(c.structure||"").trim()).forEach(c=>collMembers(c).forEach(o=>mem.add(o.t.id)));const ts=db.texts.filter(t=>!x.textIds.includes(t.id)&&!mem.has(t.id));const tsE=textsByEra(ts.filter(t=>!t.lib)),rds=textsByEra(ts.filter(t=>t.lib)),ms=db.materials.filter(m=>!x.materialIds.includes(m.id));
     ov.innerHTML=`<div class="ldlg"><h3>${isNew?"新增課程":"編輯課程"}</h3>
       <div class="grid">
         <label>日期<input type="date" id="ld_date" value="${esc(x.date)}">${HOLIDAYS[x.date]?`<span class="muted" style="color:#b25555">國定假日：${HOLIDAYS[x.date]}</span>`:""}${BREAKS[x.date]?`<span class="muted" style="color:#2f8a6e">${BREAKS[x.date]}</span>`:""}</label>
@@ -813,11 +820,13 @@ function lessonDialog(l,date,preset){
         <label>學生<select id="ld_stu"><option value="">（未選）</option>${db.students.map(s=>`<option value="${s.id}" ${x.studentId===s.id?"selected":""}>${esc(s.name||"(未命名)")}${s.grade?"（"+esc(s.grade)+"）":""}</option>`).join("")}</select></label>
         <label>科目<input id="ld_sub" list="ld_subs" value="${esc(x.subject)}"><datalist id="ld_subs">${SUBJECTS.map(s=>`<option value="${s}">`).join("")}</datalist></label>
         <label class="full">課文
-          <div class="chips">${x.textIds.map(id=>{const t=db.texts.find(t=>t.id===id);return t?`<span class="chip">${esc(t.title)}<button data-rt="${id}" title="移除">×</button></span>`:"";}).join("")||'<span class="muted">尚未選擇</span>'}</div>
+          <div class="chips">${chipsOf(false)}</div>
           <select id="ld_addt"><option value="">＋ 加入課文…</option>${tsE.map(t=>`<option value="${t.id}">${esc(eraTitle(t))}</option>`).join("")}</select></label>
-        <label class="full">教材
-          <div class="chips">${x.materialIds.map(id=>{const m=db.materials.find(m=>m.id===id);return m?`<span class="chip">${esc(m.title||"(未命名)")}<button data-rm="${id}" title="移除">×</button></span>`:"";}).join("")||'<span class="muted">尚未選擇</span>'}</div>
-          <select id="ld_addm"><option value="">＋ 加入教材…</option>${ms.map(m=>`<option value="${m.id}">${esc(m.title||"(未命名)")}</option>`).join("")}</select></label>
+        <label class="full">閱讀文本
+          <div class="chips">${chipsOf(true)}</div>
+          <select id="ld_addr"><option value="">＋ 從文本庫加入…</option>${rds.map(t=>`<option value="${t.id}">${esc(eraTitle(t))}</option>`).join("")}</select></label>
+        ${x.materialIds.length?`<label class="full">教材（舊資料）
+          <div class="chips">${x.materialIds.map(id=>{const m=db.materials.find(m=>m.id===id);return m?`<span class="chip">${esc(m.title||"(未命名)")}<button data-rm="${id}" title="移除">×</button></span>`:"";}).join("")}</div></label>`:""}
         <label class="full">本次教學重點／進度<textarea id="ld_focus" rows="4" placeholder="如：項脊軒志第 3～5 段、字音字形">${esc(x.focus)}</textarea></label>
         <label>狀態<select id="ld_st"><option value="todo" ${x.status!=="done"?"selected":""}>未上</option><option value="done" ${x.status==="done"?"selected":""}>已上</option></select></label>
         <label class="full">課後備註<textarea id="ld_note" rows="3">${esc(x.note)}</textarea></label>
@@ -827,7 +836,7 @@ function lessonDialog(l,date,preset){
     ov.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{grab();x.textIds=x.textIds.filter(i=>i!==b.dataset.rt);draw();});
     ov.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{grab();x.materialIds=x.materialIds.filter(i=>i!==b.dataset.rm);draw();});
     $("#ld_addt").onchange=e=>{if(!e.target.value)return;grab();x.textIds.push(e.target.value);draw();};
-    $("#ld_addm").onchange=e=>{if(!e.target.value)return;grab();x.materialIds.push(e.target.value);draw();};
+    $("#ld_addr").onchange=e=>{if(!e.target.value)return;grab();x.textIds.push(e.target.value);draw();};
     $("#ld_cancel").onclick=()=>ov.remove();
     if($("#ld_copy"))$("#ld_copy").onclick=()=>{grab();db.lessons.push({...x,textIds:[...x.textIds],materialIds:[...x.materialIds],id:uid(),date:ymd(addDays(parseYmd(x.date),7)),status:"todo",note:"",updatedAt:Date.now()});Object.assign(l,x);save();ov.remove();renderEditor();};
     ov.onclick=e=>{if(e.target===ov)ov.remove();};
@@ -861,8 +870,8 @@ function renderEditor(){
       ${field("category","分類",x.category||"","","select:cat")}${field("genre","文體",x.genre,"","input",'placeholder="如：散文、古詩、論說"')}${field("grade","年級",x.grade,"","select:grade")}
       ${field("year","寫作年份（可寫「約」「一說」）",x.year||"","full","input",'placeholder="如：227年（蜀漢建興五年）"')}
       ${field("tags","標籤（用逗號分隔）",x.tags||"","full","input",'placeholder="如：古文核心15, 古文15+"')}
-      ${field("edition","版本",x.edition,"","input",'placeholder="翰林、南一…"')}
-      <div class="row" style="display:flex;gap:8px">${field("volume","冊次",x.volume,"","input",'type="number" min="1"')}${field("lessonNo","課次",x.lessonNo,"","input",'type="number" min="1"')}</div>
+      ${x.lib?field("source","來源（書名、報刊、網址、日期）",x.source||"","full","input",'placeholder="如：聯合報副刊 2026/12/9、https://…"'):`${field("edition","版本",x.edition,"","input",'placeholder="翰林、南一…"')}
+      <div class="row" style="display:flex;gap:8px">${field("volume","冊次",x.volume,"","input",'type="number" min="1"')}${field("lessonNo","課次",x.lessonNo,"","input",'type="number" min="1"')}</div>`}
       ${field("structure","合輯結構（選填：這一課由多篇組成時填寫，格式見下方說明）",x.structure||"","full","textarea",'rows="8" placeholder="一、情愛與追尋（男女婚戀與理想寄託）\n・〈關雎〉（周南）── 思慕與禮節\n・〈桃夭〉（周南）── 新婚與祝頌\n二、親恩與離亂（人倫孝道與征戍悲歌）\n・〈蓼莪〉（小雅）── 報親之慟"')}
       <p class="muted full" style="margin:-6px 0 4px;font-size:13px">合輯說明：沒有「〈 〉」的行是「章」的標題；有「〈篇名〉」的行是該章底下的一篇，會自動從課文庫找同名課文的原文與註釋；「（ ）」寫出處，「──」後面寫章旨。合輯本身的「原文」欄可以留空。</p>
       ${field("original","原文",x.original,"full","textarea",'class="serif" rows="12"')}
@@ -876,7 +885,7 @@ function renderEditor(){
       ${field("myNotes","我的重點筆記（教學重點、易考處；學生版不顯示）",x.myNotes,"full","textarea",'rows="6"')}
     </div>`;
     const mats=db.materials.filter(m=>(m.textIds||[]).includes(x.id));
-    html+=`<h4>相關教材</h4>${mats.length?`<div class="chips">${mats.map(m=>`<span class="chip"><a href="#" data-goto="${m.id}" style="color:inherit">${esc(m.title||"(未命名)")}</a></span>`).join("")}</div>`:`<p class="muted">還沒有教材連到這一課。到「教材庫」新增教材時可選擇對應課文。</p>`}`;
+    if(mats.length)html+=`<h4>相關教材（舊資料）</h4><div class="chips">${mats.map(m=>`<span class="chip"><a href="#" data-goto="${m.id}" style="color:inherit">${esc(m.title||"(未命名)")}</a></span>`).join("")}</div>`;
   }else if(tab==="materials"){
     const linked=(x.textIds||[]).map(id=>db.texts.find(t=>t.id===id));
     const avail=db.texts.filter(t=>!(x.textIds||[]).includes(t.id)).sort(sortTexts);
@@ -986,7 +995,7 @@ $("#importFile").onchange=async e=>{
     let ch=false;AUTHOR_FIELDS.forEach(k=>{if(a[k]&&!String(ex[k]||"").trim()){ex[k]=String(a[k]);ch=true;}});if(ch){ex.updatedAt=Date.now();aFilled++;}});
   const key=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
   const have=new Set(db.texts.map(key));
-  const fields=["basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year"];
+  const fields=["basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source"];
   let added=0,tagged=0,replaced=0,skipped=[];const now=Date.now();
   list.forEach((t,i)=>{
     if(!t||!t.title)return;
@@ -1011,7 +1020,7 @@ $("#importFile").onchange=async e=>{
     db.texts.push(x);have.add(key(x));added++;
   });
   if(added||tagged||replaced||removed||aAdded||aFilled){await save();}
-  tab="texts";selId=null;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="texts"));render();
+  tab="texts";LIB=false;selId=null;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="texts"));render();
   alert("匯入完成：新增 "+added+" 篇"+(replaced?"；更新 "+replaced+" 篇":"")+(removed?"；刪除 "+removed+" 篇":"")+(aAdded||aFilled?"；作者新增 "+aAdded+" 位"+(aFilled?"、補資料 "+aFilled+" 位":""):"")+(tagged?"；補上標籤、分類或寫作年份 "+tagged+" 篇":"")+(skipped.length?"；已存在而略過 "+skipped.length+" 篇（"+skipped.slice(0,10).join("、")+(skipped.length>10?"…":"")+"）":"")+(dirHandle?"。已存進資料夾。":"。目前只存在瀏覽器裡，記得按「選擇『家教』資料夾」連結資料夾。"));
 };
 
@@ -1134,15 +1143,15 @@ function tocGroup(t){
 }
 function yearShort(y){y=String(y||"").trim();if(!y||/^年代不詳/.test(y))return "";return y.split(/[（(；;]/)[0].trim();}
 function renderTOC(){
-  const colls=db.texts.filter(x=>(x.structure||"").trim());
+  const colls=db.texts.filter(x=>inLib(x)&&(x.structure||"").trim());
   const member=new Set();colls.forEach(c=>collMembers(c).forEach(o=>member.add(o.t.id)));
-  const top=db.texts.filter(x=>(x.structure||"").trim()||!member.has(x.id));
+  const top=db.texts.filter(x=>inLib(x)&&((x.structure||"").trim()||!member.has(x.id)));
   const groups={};top.forEach(t=>{(groups[tocGroup(t)]=groups[tocGroup(t)]||[]).push(t);});
   const order=TOC_GROUPS.concat(Object.keys(groups).filter(g=>!TOC_GROUPS.includes(g)));
   const tagsH=t=>tagList(t.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("");
   const row=(t,n,child)=>{const ys=yearShort(t.year);
     return `<div class="toc-row ${child?"child":""}"><span class="toc-n">${n}</span><a href="#" data-open-text="${t.id}">${(t.structure||"").trim()?"📚 ":""}${esc(t.title||"(未命名)")}${(t.handout||"").trim()?" 📝":""}</a><span class="toc-m">${esc([t.author&&t.author.replace(/[（(][^）)]*[）)]/g,""),t.era].filter(Boolean).join("・"))}${ys?"　"+esc(ys):""}</span>${tagsH(t)}</div>`;};
-  let h=`<div class="toc"><div class="toc-head"><h2 class="kai">國文課文目錄</h2><button class="btn" id="tocPrint">列印</button></div><p class="muted" style="margin:0 0 10px;font-size:13px">依分類排列，分類內依成文時間（沒有寫作年份的，以作者生年或朝代推估）。點篇名打開課文。</p>`;
+  let h=`<div class="toc"><div class="toc-head"><h2 class="kai">${LIB?"文本庫目錄":"國文課文目錄"}</h2><button class="btn" id="tocPrint">列印</button></div><p class="muted" style="margin:0 0 10px;font-size:13px">依分類排列，分類內依成文時間（沒有寫作年份的，以作者生年或朝代推估）。點篇名打開課文。</p>`;
   let gi=0;
   order.forEach(g=>{const list=groups[g];if(!list||!list.length)return;
     list.sort((a,b)=>writeYear(a)-writeYear(b)||(db.texts.indexOf(a)-db.texts.indexOf(b)));
@@ -1201,7 +1210,7 @@ function notesHTML(text){
 function renderBook(x){
   if((x.structure||"").trim()) return renderCollection(x);
   const meta=[x.era,x.author].filter(Boolean).join("・");
-  const sub=[x.category&&"【"+x.category+"】",x.genre,x.year&&"寫作："+x.year,x.grade,x.edition,x.volume&&"第"+x.volume+"冊",x.lessonNo&&"第"+x.lessonNo+"課"].filter(Boolean).join("　");
+  const sub=[x.category&&"【"+x.category+"】",x.genre,x.year&&"寫作："+x.year,x.grade,x.edition,x.volume&&"第"+x.volume+"冊",x.lessonNo&&"第"+x.lessonNo+"課",x.source&&"來源："+x.source].filter(Boolean).join("　");
   const tagsH=tagList(x.tags).length?`<div class="hb-tags">${tagList(x.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("")}</div>`:"";
   const hasT=(x.original||"").trim(), hasN=(x.notes||"").trim(), hasI=(x.intro||"").trim();
   const empty=`<div class="bk-empty">還沒有原文，按「編輯」輸入。</div>`;
@@ -1268,7 +1277,7 @@ function memberOfHTML(x){
 function renderCollection(x){
   const secs=parseStructure(x.structure);
   const meta=[x.era,x.author].filter(Boolean).join("・");
-  const sub=[x.category&&"【"+x.category+"】",x.genre,x.year&&"寫作："+x.year,x.grade,x.edition,x.volume&&"第"+x.volume+"冊",x.lessonNo&&"第"+x.lessonNo+"課"].filter(Boolean).join("　");
+  const sub=[x.category&&"【"+x.category+"】",x.genre,x.year&&"寫作："+x.year,x.grade,x.edition,x.volume&&"第"+x.volume+"冊",x.lessonNo&&"第"+x.lessonNo+"課",x.source&&"來源："+x.source].filter(Boolean).join("　");
   const V=readLayout==="v";
   let total=0;
   let h=`<div class="book coll ${V?"is-v":"is-h"}">`;
