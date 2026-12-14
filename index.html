@@ -359,14 +359,14 @@
     .hb-head{padding-bottom:5pt;margin-bottom:8pt;border-bottom-width:1px}.hb-title{font-size:20pt}.hb-meta{font-size:9pt;margin-top:2pt}.hb-tags,.au-top a,.c-open{display:none}
     .hb-sec{font-size:11pt;margin:9pt 0 3pt}.hb-intro{font-size:10pt;line-height:1.55;padding:0}.hb-intro p,.handout p{margin:0 0 2pt}
     .hb-text{font-size:13pt;line-height:1.9;max-width:none}.hb-text p{margin-bottom:.2em}.is-lib .hb-text{font-size:11.5pt;line-height:1.7}
-    .is-h .tr-box{columns:2;column-gap:7mm}.tr-notes,.tr-rh,.tr-h{column-span:all}
+    .is-h .tr-s{columns:2;column-gap:7mm}.tr-notes,.tr-rh,.book ul,.book li{break-inside:avoid}
     .tr-p{margin-bottom:4pt}.tr-o{font-size:11pt;line-height:1.5}.tr-t{font-size:9.5pt;line-height:1.45;color:#44525f}
     .tr-h{font-size:10.5pt;margin:0 0 2pt;padding-top:7pt;break-after:avoid}.tr-notes,.tr-rh{font-size:9.5pt;line-height:1.5;margin-top:6pt;padding-top:3pt}.note-line{padding:0 2pt}.rh-row{display:block;padding:2pt 0 2pt 3.8em}.rh-row>b{float:left;margin-left:-3.8em;padding:0}.is-h .tr-rh{columns:2;column-gap:7mm}.tr-rh .wp-ex{break-before:avoid;padding-top:0;padding-bottom:0}
     .ho-h1{font-size:13pt;margin:8pt 0 3pt}.ho-h2,.au-evh{font-size:11.5pt;margin:7pt 0 3pt;padding-left:5pt;border-left-width:3px}.ho-h3{font-size:10.5pt;margin:5pt 0 2pt}
     .hb-basics ul,.handout ul{margin:2pt 0 4pt;padding-left:1.4em}.handout{margin-top:9pt;padding-top:4pt;line-height:1.55}.ho-q{margin:4pt 0 1pt}.ho-ans{font-size:9.5pt;margin-bottom:3pt}
     .ho-quote,.ho-ref{padding:2pt 7pt;margin:3pt 0}.ho-ref.kai{font-size:11pt}
     .ho-sup{margin:7pt 0;padding:15pt 8pt 4pt;border-width:1px;border-left-width:3px;border-radius:4px}.ho-sup-tag{font-size:8pt;padding:1pt 7pt;border-radius:3px 0 5px 0}
-    .ho-table{font-size:9pt;line-height:1.4}.ho-table th,.ho-table td{padding:2.5pt 5pt}.ho-tw-s{break-inside:auto;page-break-inside:auto}
+    .ho-table{font-size:9pt;line-height:1.4}.ho-table th,.ho-table td{padding:2.5pt 5pt}
     .fig{max-width:75mm;margin:4pt auto}.fig.fr,.fig.fl{width:50mm;max-width:50mm;clear:none}.hb-intro{display:block}.fig-wrap{display:flow-root;break-inside:avoid}.tl-2,.hb-cols,.tr-box,.ho-tw,.hty-wrap{clear:both}.fig.fr{margin:2pt 0 4pt 5mm}.fig.fl{margin:2pt 5mm 4pt 0}.fig img{max-height:48mm}.fig figcaption{font-size:8pt;line-height:1.35;margin-top:1pt}
     .hty-wrap{display:none}.hty-p{display:block;writing-mode:horizontal-tb;margin:4pt 0 6pt;padding:6px 10px;border:1px solid #dce3ec;border-radius:4px;background:#fff;font-size:10.5px;line-height:1.25;color:#333;break-inside:avoid;clear:both}
     .hty-vs{display:flex;align-items:flex-start}.hty-vs.up{align-items:flex-end}.hty-vs>div{flex:none;writing-mode:vertical-rl;white-space:nowrap;display:flex;flex-direction:column;justify-content:center}.hty-vs.up>div{text-align:end}.hty-vs i{font-style:normal;color:#666}
@@ -383,7 +383,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r41</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r42</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -1477,7 +1477,7 @@ function transHTML(x,noRh){
   let i=0;
   const h=sents.map(o=>o.h?`<div class="p-h3">${esc(o.h)}</div>`:`<div class="tr-p"><div class="tr-o kai">${markedHTML(o)}</div><div class="tr-t">${esc(tr[i++]||"")}</div></div>`).join("");
   const warn=!tr.length||i===tr.length?"":`<div class="muted">※ 原文 ${i} 句、譯文 ${tr.length} 行，數目不同，請在編輯畫面核對。</div>`;
-  return `<div class="tr-box">${h}${warn}${notes?`<div class="tr-notes">${notesHTML(notes)}</div>`:""}${rh&&!noRh?`<div class="tr-h">修辭</div>${rhetoricHTML(rh)}`:""}${wp&&!noRh?`<div class="tr-h">形音義要點</div>${wordPointsHTML(wp)}`:""}</div>`;
+  return `<div class="tr-box"><div class="tr-s">${h}</div>${warn}${notes?`<div class="tr-notes">${notesHTML(notes)}</div>`:""}${rh&&!noRh?`<div class="tr-h">修辭</div>${rhetoricHTML(rh)}`:""}${wp&&!noRh?`<div class="tr-h">形音義要點</div>${wordPointsHTML(wp)}`:""}</div>`;
 }
 /* 形音義要點：「## 小標」分組，「字：字義」同字併成一列，「△」開頭是上一條的例句，樣式同修辭 */
 function wordPointsHTML(text){
