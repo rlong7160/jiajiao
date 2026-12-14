@@ -163,6 +163,7 @@
   .book.is-v{width:max-content;max-width:100%}
   .kai{font-family:"BiauKai","DFKai-SB","標楷體","Kaiti TC","STKaiti",serif}
   .nm{color:#d22;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-weight:700;cursor:pointer}
+  .tr-p{margin:0 0 .7em}.tr-t{color:#5a6b7b;font-size:.85em}
   .bk-mine{margin-top:18px;background:#f4f7fb;border:1px dashed #b9cde0;border-radius:6px;padding:10px 14px;white-space:pre-wrap;font-size:14px}
   .bk-empty{color:var(--muted);font-size:14px;padding:10px 0}
   .note-line{padding:3px 6px;border-radius:4px}
@@ -343,7 +344,7 @@
     .ho-table thead{display:table-header-group}
     .ho-table tr,.ho-table td,.ho-table th{break-inside:avoid;page-break-inside:avoid}
     .ho-h1,.ho-h2,.ho-h3,.hb-sec,.au-evh,.v-label{break-after:avoid;page-break-after:avoid}
-    .fig,figure,.tl-i,.note-line,.ho-quote,.ho-q,.ho-ans,.ho-ref,.bk-mine,.au-top{break-inside:avoid;page-break-inside:avoid}
+    .tr-p,.fig,figure,.tl-i,.note-line,.ho-quote,.ho-q,.ho-ans,.ho-ref,.bk-mine,.au-top{break-inside:avoid;page-break-inside:avoid}
     .hb-head,.hb-title{break-after:avoid}
     p,li,.tl-d{orphans:3;widows:3}
     .hb-text p{break-inside:auto}
@@ -359,7 +360,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r23</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r24</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -990,6 +991,7 @@ function renderEditor(){
       ${field("structure","合輯結構（選填：這一課由多篇組成時填寫，格式見下方說明）",x.structure||"","full","textarea",'rows="8" placeholder="一、情愛與追尋（男女婚戀與理想寄託）\n・〈關雎〉（周南）── 思慕與禮節\n・〈桃夭〉（周南）── 新婚與祝頌\n二、親恩與離亂（人倫孝道與征戍悲歌）\n・〈蓼莪〉（小雅）── 報親之慟"')}
       <p class="muted full" style="margin:-6px 0 4px;font-size:13px">合輯說明：沒有「〈 〉」的行是「章」的標題；有「〈篇名〉」的行是該章底下的一篇，會自動從課文庫找同名課文的原文與註釋；「（ ）」寫出處，「──」後面寫章旨。合輯本身的「原文」欄可以留空。</p>
       ${field("original","原文",x.original,"full","textarea",'class="serif" rows="12"')}
+      ${field("translation",`譯文（每行對應原文一句，依 。！？； 斷句；目前原文共 ${sentences(x.original).filter(o=>o.s).length} 句）`,x.translation||"","full","textarea",'rows="8"')}
       ${field("notes","註釋",x.notes,"full","textarea",'rows="8"')}
       ${field("intro","題解與作者介紹",x.intro,"full","textarea",'rows="6"')}
       ${field("basics","基本知識（文體、時代背景、文學常識等；可用教材內容的格式）",x.basics||"","full","textarea",'rows="8"')}
@@ -1167,7 +1169,7 @@ $("#importFile").onchange=async e=>{
     let ch=false;AUTHOR_FIELDS.forEach(k=>{if(a[k]&&!String(ex[k]||"").trim()){ex[k]=String(a[k]);ch=true;}});if(ch){ex.updatedAt=Date.now();aFilled++;}});
   const key=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
   const have=new Set(db.texts.map(key));
-  const fields=["basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing"];
+  const fields=["translation","basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing"];
   let added=0,tagged=0,replaced=0,skipped=[];const now=Date.now();
   list.forEach((t,i)=>{
     if(!t||!t.title)return;
@@ -1368,6 +1370,23 @@ function paraHTML(text,cls,zhuyin){
     let h="";for(const ch of p){if(zm.has(ch)){h+=zyHTML(ch,zm.get(ch));zm.delete(ch);}else h+=esc(ch).replace(CIRCLED,'<span class="nm">$1</span>');}
     return `<p>${h}</p>`;}).join("");
 }
+/* 譯文：原文依 。！？； 斷句（引號跟著前句），譯文一行對一句 */
+function sentences(text){
+  const out=[];
+  String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean).forEach(p=>{
+    if(IMG_RE.test(p))return;
+    const hm=p.match(/^#{2,3}\s*(.+)$/);if(hm){out.push({h:hm[1]});return;}
+    (p.match(/[^。！？；]*[。！？；]+[」』）]*|[^。！？；]+$/g)||[]).forEach(t=>out.push({s:t.trim()}));
+  });
+  return out;
+}
+function transHTML(x){
+  const tr=String(x.translation||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
+  if(!tr.length)return "";
+  let i=0;
+  const h=sentences(x.original).map(o=>o.h?`<div class="p-h3">${esc(o.h)}</div>`:`<div class="tr-p"><div class="tr-o kai">${esc(o.s).replace(CIRCLED,'<span class="nm">$1</span>')}</div><div class="tr-t">${esc(tr[i++]||"")}</div></div>`).join("");
+  return h+(i===tr.length?"":`<div class="muted">※ 原文 ${i} 句、譯文 ${tr.length} 行，數目不同，請在編輯畫面核對。</div>`);
+}
 function notesHTML(text){
   const lines=String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
   return lines.map(l=>{
@@ -1395,6 +1414,7 @@ function renderBook(x){
     if((x.basics||"").trim()) h+=`<div class="v-label">基本知識</div><div class="v-intro">${mdHTML(x,x.basics)}</div>`;
     if((x.litHistory||"").trim()) h+=`<div class="v-label">文學史知識</div><div class="v-intro">${mdHTML(x,x.litHistory)}</div>`;
     if(hasT) h+=`<div class="v-label">課文</div><div class="v-text">${paraHTML(x.original,"",x.zhuyin)}</div>`;
+    if((x.translation||"").trim()) h+=`<div class="v-label">譯文</div><div class="v-intro">${transHTML(x)}</div>`;
     if((x.pairing||"").trim()) h+=`<div class="v-label">對讀建議</div><div class="v-intro">${paraHTML(x.pairing)}</div>`;
     h+=`</div>`;
     if(!hasT) h+=empty;
@@ -1408,6 +1428,7 @@ function renderBook(x){
     h+=`<div class="hb-cols ${hasN?"":"solo"}"><div><div class="hb-sec">課文</div>${hasT?`<div class="hb-text kai">${paraHTML(x.original,"",x.zhuyin)}</div>`:empty}</div>`;
     if(hasN) h+=`<div><div class="hb-sec">注釋</div><div class="hb-notes">${notesHTML(x.notes)}</div></div>`;
     h+=`</div>`;
+    if((x.translation||"").trim()) h+=`<div class="hb-sec">譯文</div><div class="hb-intro">${transHTML(x)}</div>`;
     if((x.pairing||"").trim()) h+=`<div class="hb-sec">對讀建議</div><div class="hb-intro">${paraHTML(x.pairing)}</div>`;
   }
   return h+memberOfHTML(x)+handoutHTML(x)+(stuView?"":mine)+`</div>`;
