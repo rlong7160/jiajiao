@@ -379,11 +379,22 @@
     .toc{max-width:none}.toc-g{margin:6pt 0 3pt}.toc-gh{font-size:11.5pt;padding:1pt 0;margin-bottom:1pt;break-after:avoid}.toc-row{padding:1pt 3pt;font-size:10pt}.toc-row.child{font-size:9.5pt}.toc-n,.toc-m{font-size:8.5pt}
   }
   @page{size:A4;margin:14mm}
+  /* 空結構：只在教師版螢幕上顯示 */
+  .sk{border:1px dashed #b9c9da;border-radius:6px;padding:8px 16px;margin:6px 0;background:#fff;font-size:15px;line-height:1.8;color:#6b7a89;display:flow-root}
+  .sk .ho-h2,.sk .ho-h3,.sk .tr-h,.sk .ho-table th,.sk .ho-table td{color:#56687a}
+  .sk p{margin:2px 0}.sk .ho-h3{margin:8px 0 2px}.sk .ho-h2:first-child{margin-top:4px}.tr-h .sk-go{margin-left:10px}
+  .sk-go{font-size:13px;font-weight:400;letter-spacing:0;color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:2px 12px;background:#fff;white-space:nowrap}
+  .sk-go:hover{border-color:var(--accent)}
+  .todo{font-size:.82em;color:var(--warn);border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-right:4px;white-space:nowrap}
+  .sk-map{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin:0 0 12px}
+  .sk-map .sk-go{padding:3px 10px}.sk-map .sk-go.ok{border-color:transparent;background:var(--accent-soft)}
+  .stu .tx{display:none}
+  @media print{.sk,.sk-map,.sk-go,.tx{display:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r43</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r44</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -1045,7 +1056,7 @@ function renderEditor(){
       ${x.lib?field("pairing","對讀建議（顯示在文章後面）",x.pairing||"","full","textarea",'rows="6"'):""}
       ${field("zhuyin","注音標註（在字的右側加小注音；每行：字｜注音，例：脊｜ㄐㄧˊ；同一個字只標原文第一次出現的位置）",x.zhuyin||"","full","textarea",'rows="6" placeholder="脊｜ㄐㄧˊ\n閤｜ㄍㄜˊ\n葺｜ㄑㄧˋ"')}
       ${field("handout","教材內容（接在課文後面，閱讀頁會排版成講義）",x.handout||"","full","textarea",'rows="16" placeholder="## 字音字形\n- 闔門：ㄏㄜˊ，關門\n\n## 課文分析\n[[原文 1]]\n第一段寫……\n\n## 練習題\n1. 下列何者……\n答：(B)"')}
-      <p class="muted full" style="margin:-6px 0 4px;font-size:13px">教材格式：「## 」開頭是大標題、「### 」是小標題；空一行分段；「- 」開頭是條列；「1. 」開頭是題號；「&gt; 」開頭是引文框；**粗體**；「答：」開頭的行是答案（學生版會藏起來）；[[原文 2]] 會插入原文第 2 段、[[注釋 ③]] 會插入第 ③ 條注釋，課文改了這裡也會跟著變；插圖寫 ![圖說](教材檔案/檔名.png)（題解裡也可以用）。</p>
+      <p class="muted full" style="margin:-6px 0 4px;font-size:13px">從空結構按「填寫」帶進來的內容，改了才會存；填好一行就把那行的「【待填】」刪掉，留著「【待填】」的行不會出現在學生版和列印。教材格式：「## 」開頭是大標題、「### 」是小標題；空一行分段；「- 」開頭是條列；「1. 」開頭是題號；「&gt; 」開頭是引文框；**粗體**；「答：」開頭的行是答案（學生版會藏起來）；[[原文 2]] 會插入原文第 2 段、[[注釋 ③]] 會插入第 ③ 條注釋，課文改了這裡也會跟著變；插圖寫 ![圖說](教材檔案/檔名.png)（題解裡也可以用）。</p>
       ${field("myNotes","我的重點筆記（教學重點、易考處；學生版不顯示）",x.myNotes,"full","textarea",'rows="6"')}
     </div>`;
     const mats=db.materials.filter(m=>(m.textIds||[]).includes(x.id));
@@ -1514,7 +1525,252 @@ function notesHTML(text){
     return `<div class="note-line" data-n="${esc(num)}">${num?`<span class="n">${esc(num)}</span>`:""}${body}</div>`;
   }).join("");
 }
-function renderBook(x){
+/* ---------- 標準架構（範本：項脊軒志）：沒填的部分顯示空結構；只是顯示，不存進資料 ---------- */
+const TODO="【待填】";
+/* 每行：篇名|關鍵詞或文體|名物制度|時代背景|文體流變|比較對象|形音義字|寫作特色 */
+const GUIDE=new Map(`周鄭交質|「質」是什麼？交換人質為何能代表信用？|天子、諸侯、卿士、公子的名分|平王東遷後王室衰微、諸侯坐大|先秦史書與《左傳》的編年體|《左傳》、《公羊傳》、《穀梁傳》：解釋《春秋》的方式|質貳信|以「信」字貫串、引《詩》說理、「君子曰」的評論
+鄭伯克段於鄢|篇名為何用「克」？「春秋筆法」是什麼？|都城大小的制度、封邑與邊邑|春秋初年的鄭國與諸侯內部的權力爭奪|先秦史書與《左傳》的編年體|武姜、莊公、共叔段、潁考叔：言行與性格|克貳遺|以對話寫人物、前因後果的安排、「君子曰」的評論
+燭之武退秦師|「行人」辭令是什麼？說客如何說服對方？|晉、秦、鄭三國的位置與會盟關係|晉文公稱霸與秦晉關係|《左傳》的外交辭令|燭之武退秦師與〈諫逐客書〉：說服的對象與策略|貳鄙辭|說辭的層次、站在對方利害立論、伏筆與照應
+蹇叔哭師|古人為何重視出師之禮？「哭師」為何不吉？|秦、晉、鄭、殽的地理位置|秦穆公東進與秦晉殽之戰|《左傳》的戰爭敘事|蹇叔與秦穆公：對出兵的判斷|師勞爾|以對話預示結局、「哭」字貫串、敘戰而不寫戰場
+漁父|「漁父」在文學中代表什麼樣的人？|三閭大夫與楚國官制、冠與衣的象徵|戰國後期的楚國與屈原放逐|楚辭的特色與對漢賦的影響|屈原與漁父：處世態度|濁舉察|主客問答、對比與譬喻、以歌作結
+勸學|「學」在荀子思想中的意義是什麼？|木工「輮」「繩」「規」等器物用語|戰國百家爭鳴與稷下學宮|諸子散文由語錄體到專題論說文|荀子與孟子：人性論與為學主張|假絕疾|博喻說理、正反對比、排比與對偶
+蘇秦以連橫說秦|「合縱」「連橫」是什麼？|戰國形勢、說客與相印|戰國七雄的外交競爭|《戰國策》的國別體與策士之辭|《戰國策》與《左傳》：體例與語言風格|說約固|鋪張的說辭、前後際遇的對比、家人態度的細節
+馮諼客孟嘗君|「門客」是什麼？戰國養士之風如何形成？|劍鋏、券契、宗廟與封邑|戰國四公子與養士風氣|《戰國策》的人物描寫|馮諼前後形象、孟嘗君與左右的態度|責市就|先抑後揚、以對話推進情節、「三窟」的結構
+大同與小康|「大同」「小康」是什麼？現代如何使用這兩個詞？|蜡祭、觀、三代與六君子|禮崩樂壞與儒家的政治理想|《禮記》的成書與儒家經典|大同與小康：政權、社會、禮的作用|與歸親|對比結構、排比句式、由感嘆引出議論
+諫逐客書|「客卿」是什麼？秦國為何要逐客？|隨侯珠、和氏璧等珍寶與各國音樂|秦國由變法到統一的過程|上書與奏議文體、戰國縱橫之風|李斯與賈誼：對秦國興衰的論述|卻兵資|舉史實為證、正反對照、鋪陳排比
+過秦論|「過秦」的「過」是什麼意思？|關中形勢、九國與合縱之士|秦的興亡與漢初的治國反省|漢初政論散文與史論|〈過秦論〉與〈六國論〉：觀點與論證方法|固制兵|先敘後議、層層鋪張再急轉、篇末點題
+鴻門宴|宴會座次如何表示尊卑？|坐席方位、玉玦、劍盾與飲食|楚漢相爭的形勢|《史記》的紀傳體與本紀、世家、列傳|劉邦與項羽陣營的人物：謀士、武將、內應|舉謝因|場面與座次的安排、人物對照、緊張氣氛的起伏
+太史公自序|「太史公」是什麼官？史官的職責是什麼？|封禪、太史令、六經|漢武帝時代與李陵之禍|自序文體與《史記》的體例|孔子作《春秋》與司馬遷作《史記》：動機與目的|論絕述|以問答說明著述動機、排比聖賢發憤之例、父子傳承的情感
+行行重行行|「古詩十九首」是什麼？|胡馬、越鳥等意象的用法|東漢末年遊子與離亂|五言古詩的形成|〈行行重行行〉與〈生年不滿百〉：主題與情感|阻遠緩|疊字與複沓、比興與用典、含蓄的收尾
+典論・論文|「典論」是什麼書？「文」在當時指哪些文體？|奏議、書論、銘誄、詩賦四科|建安時代與曹氏父子|文學批評的興起與建安文學|建安七子：擅長的文體與短處|雅體致|由現象引出主張、分項評論、以「氣」論文
+出師表|「表」是什麼？和書、疏、章有何不同？|宮中與府中、侍中、侍郎等官職|三國鼎立與蜀漢處境|奏議類文體的發展|〈出師表〉與〈陳情表〉：對象、目的與情感|遺息涕|反覆提及先帝、議論中有抒情、駢散相間
+陳情表|「表」是什麼？如何向皇帝陳情？|孝廉、秀才、郎中、洗馬等察舉與官職|蜀亡晉興與「以孝治天下」|奏議類文體與魏晉駢偶風氣|〈陳情表〉與〈出師表〉：忠與孝的表達|見拜矜|以「情」「孝」貫串、四字句與對偶、由私情說到君恩
+歸去來辭|「辭」是什麼文體？「歸去來」如何解釋？|督郵、縣令俸祿與田園景物|東晉末年的政局與隱逸風氣|辭賦的演變與田園文學|〈歸去來辭〉與〈桃花源記〉：理想生活的寫法|策乘尋|序與正文分工、想像歸途與田園、對偶與疊字
+蘭亭集序|「修禊」「流觴曲水」是什麼？|干支紀年、上巳節、詩集與序|東晉士族與會稽山水|序跋文體與魏晉清談、玄言風氣|王羲之與莊子：對生死的看法|次致臨|由樂轉悲、寫景與議論相接、駢散並用
+桃花源記|「桃花源」是什麼？後世如何使用這個詞？|郡、太守與晉代的戶籍賦役|東晉末年的戰亂與賦役|筆記小說、遊記與寓言的交會|桃花源與「大同」「小國寡民」：理想社會|緣津舍|以漁人行蹤為線索、虛實相生、細節寫理想社會
+與陳伯之書|書信為何能當作招降的武器？|南北朝官職、封爵與邊塞名詞|南北朝對峙與梁代北伐|駢文的特色與六朝書信|〈與陳伯之書〉與〈諫逐客書〉：說服的方法|當尋將|動之以情、說之以理、用典與對偶、寫江南春景感人
+陌上桑|「樂府」是什麼？「豔」「趨」「解」如何分段？|倭墮髻、明月珠、使君等服飾與官稱|漢代採詩與樂府機關|漢樂府敘事詩的特色與影響|〈陌上桑〉與〈石壕吏〉：敘事詩的人物與對話|置謝為|側面烘托、鋪陳服飾、以誇夫拒絕
+詠絮之才|「詠絮之才」如何成為成語？|內集、胡兒與謝氏家族關係|東晉士族門第與家庭教育|志人小說與《世說新語》的門類|「撒鹽」與「柳絮」：兩個譬喻的優劣|擬因即|三言兩語寫人、對照、以身分補述作結
+坦腹東床|「東床」為何代稱女婿？|太傅、丞相與門閥聯姻|東晉門閥與郗、王兩家|志人小說與魏晉名士風度|王家諸郎與王羲之：表現|信任覓|對比襯托、簡筆寫神態、結尾揭曉身分
+絕妙好辭|「絕妙好辭」如何由字謎拆出？|曹娥碑、隱語與離合拆字|曹操與楊脩、建安時期|志人小說與隱語、字謎傳統|曹操與楊脩：才思|解色記|設謎與解謎、對話推進、以「三十里」寫才思差距
+雪夜訪戴|「乘興而來，興盡而返」是什麼態度？|山陰、剡縣與招隱詩|東晉名士的任誕風氣|志人小說與《世說新語》的門類|王子猷與一般訪客：目的與行動|詠因造|以行動寫性情、簡筆寫雪景、結尾一語點睛
+諫太宗十思疏|「疏」是什麼？諫官如何進言？|「載舟覆舟」等典故與君臣之禮|貞觀之治與納諫風氣|奏議類文體與初唐駢文|〈諫太宗十思疏〉與〈諫逐客書〉：進諫方法|誠固竭|譬喻開篇、正反論證、「十思」的排比
+山居秋暝|「暝」是什麼？律詩有哪些規則？|浣女、漁舟、王孫的典故|盛唐與王維的隱居生活|山水田園詩派|王維與孟浩然：山水田園詩風|空照歇|動靜相襯、詩中有畫、反用典故
+旅夜書懷|「書懷」是什麼？律詩有哪些規則？|檣、舟行與官職罷休|安史之亂後杜甫的漂泊|杜甫律詩與「詩史」|杜甫與李白：寫星月江流與懷抱的方式|危垂應|由景入情、大景襯小我、設問自答
+弔古戰場文|「弔」文是什麼？|戍邊、徵兵與古代兵器|天寶年間的邊事|駢賦的演變與中唐古文運動的前驅|秦漢與周代：用兵的得失|弔沒期|鋪陳戰場景象、設想對話、駢句與感嘆
+師說|「說」是什麼文體？「師」的職責是什麼？|句讀、巫醫樂師百工、六藝經傳|中唐恥學於師的風氣|古文運動|韓愈與柳宗元：為師的態度與文風|師傳道|三層對比、舉例論證、破立並用
+始得西山宴遊記|「始得」二字為何重要？|僇人、永州與司馬的職位|永貞革新失敗與柳宗元貶謫|山水遊記的成熟與「永州八記」|遊西山前後：行動與心境|窮始為|以「始得」為眼目、前後對比、寫景寓志
+琵琶行|「行」「歌行」是什麼？|左遷、司馬、教坊與賈人|中唐政局與白居易貶江州|長篇敘事詩與新樂府運動|琵琶女與詩人：身世的相似處|絕語為|以聲寫情、三次彈奏的變化、雙線身世交會
+阿房宮賦|「賦」是什麼？文賦和漢賦有何不同？|複道、宮車、六國與秦宮|晚唐敬宗大修宮室|辭賦由漢賦到文賦的演變|〈阿房宮賦〉與〈過秦論〉：總結秦亡的方式|族愛使|鋪陳誇飾、譬喻與排比、由敘事轉議論
+虯髯客傳|「傳奇」是什麼？「風塵三俠」是誰？|司空、西京、道士與望氣|隋末群雄與晚唐的時代氣氛|由六朝志怪到唐傳奇|李靖、紅拂、虯髯客：性格與選擇|計期靖|以對話塑造人物、層層襯托真命天子、歷史與虛構交織
+岳陽樓記|「記」是什麼文體？|謫守、遷客騷人、洞庭湖地理|慶曆新政與滕子京貶官|臺閣名勝記的發展|「覽物之情」的悲與喜、遷客與古仁人|屬極或|悲喜對照、駢散並用、由景入情再入議論
+醉翁亭記|「記」是什麼文體？「醉翁」為何是自稱？|太守、滁州、投壺與弈棋|慶曆新政失敗與歐陽脩貶滁州|北宋詩文革新|〈醉翁亭記〉與〈岳陽樓記〉：貶謫心境與「樂」|樂臨秀|「也」字句的節奏、以「樂」貫串、由遠而近的寫景
+縱囚論|「論」是什麼文體？「縱囚」是什麼事？|大辟、三王之法|唐太宗縱囚的史事與宋代的史論風氣|宋代史論與翻案文章|唐太宗縱囚與作者主張：理由與結果|縱賊致|破而後立、設問自答、以常情推論
+六國論|「論」是什麼文體？「賂秦」是什麼意思？|六國位置、刺客與良將|北宋對遼、西夏納歲幣|宋代史論與「三蘇」|蘇洵〈六國論〉與賈誼〈過秦論〉：立論角度|賂暴固|開門見山立論、譬喻說理、借古諷今
+赤壁賦|「赤壁」在哪裡？文賦是什麼？|既望、斗牛、洞簫與嫠婦|烏臺詩案與黃州時期|辭賦由漢賦到文賦的演變|〈赤壁賦〉與〈念奴嬌・赤壁懷古〉：情感轉折|望適藏|主客問答、悲喜轉折、以水月說理
+浪淘沙・簾外雨潺潺|「詞牌」是什麼？小令有何特徵？|羅衾、五更與宮廷生活|南唐滅亡與李煜被俘|詞由花間到李煜的轉變|李煜前期與後期詞：題材與情感|夢闌貪|夢境與現實對比、白描、以流水落花作結
+虞美人・春花秋月何時了|「詞牌」是什麼？「虞美人」的由來？|雕闌玉砌與故國宮殿|南唐滅亡與李煜被俘|詞由花間到李煜的轉變|永恆的自然與短暫的人事|了改應|設問、以水喻愁、今昔對比
+念奴嬌・赤壁懷古|「懷古」是什麼題材？長調有何特徵？|羽扇綸巾、故壘、檣櫓與赤壁之戰|烏臺詩案與黃州時期|豪放詞的開展|〈念奴嬌・赤壁懷古〉與〈永遇樂・京口北固亭懷古〉：懷古的寫法|故發酹|寫景、詠史、抒懷的層次、以周瑜襯自身、誇飾
+定風波・莫聽穿林打葉聲|「定風波」的詞牌由來？詞前小序有何作用？|竹杖芒鞋、沙湖與黃州|烏臺詩案與黃州時期|以詩為詞與豪放詞|〈定風波〉與〈赤壁賦〉：面對逆境的態度|任向晴|雙關、以小事寓哲理、首尾呼應
+一剪梅・紅藕香殘玉簟秋|「詞牌」是什麼？婉約詞有何特徵？|玉簟、錦書、雁字的典故|北宋末年與李清照早期生活|婉約詞|李清照前期與後期詞：愁的內容|寄消計|情景交融、對偶句、化抽象為具體
+聲聲慢・尋尋覓覓|「慢詞」是什麼？疊字有何效果？|雁、黃花、梧桐的意象|靖康之禍與南渡|婉約詞與宋代慢詞|〈聲聲慢〉與〈一剪梅〉：愁的內容與寫法|乍敵得|連用十四疊字、以景襯情、口語入詞
+破陣子・為陳同甫賦壯詞以寄之|「壯詞」是什麼？詞題有何作用？|八百里、五十弦、的盧等典故|南宋偏安與抗金|豪放詞與辛派詞人|夢境中的軍營與現實中的作者|麾了點|夢境與現實的反差、打破上下片界線、用典
+永遇樂・京口北固亭懷古|「懷古」是什麼題材？為何大量用典？|孫權、劉裕、劉義隆、拓跋燾、廉頗的史事|南宋韓侂冑北伐前夕|豪放詞與以文為詞|孫權、劉裕、劉義隆、廉頗：典故與用意|顧尚道|借古諷今、典故密集、以廉頗自比
+沉醉東風・漁父|「散曲」是什麼？小令與套數有何不同？|刎頸交、忘機友、萬戶侯的典故|元代文人處境與隱逸風氣|散曲的興起|〈沉醉東風・漁父〉與《楚辭》〈漁父〉：漁父形象|交機識|色彩鮮明的對仗、用典、正話反說
+天淨沙・秋思|「散曲」是什麼？小令的格律？|古道、西風、瘦馬的意象|元代文人處境與羈旅|散曲的興起|〈天淨沙・秋思〉與唐宋羈旅詩詞：意象安排|老斷下|名詞並列、以景襯情、篇末點題
+折桂令・九日|「九日」指什麼節日？有哪些習俗？|烏紗、翠袖、黃花的典故|元代文人處境與重陽書寫|散曲的清麗一派|張可久與馬致遠：散曲風格|強整對|用典、對仗、以景作結
+項脊軒志|「軒」是什麼？為何用來稱呼書房？|古代自家建築格局內不同廳室的稱呼|文字獄與明代文壇|臺閣體、復古派到唐宋派|復古派與唐宋派：文學主張|比蓋|以「軒」為線索、以日常瑣事寫至情、以細節和對話寫人
+晚遊六橋待月記|「小品文」是什麼？|西湖六橋、蘇堤與朝煙夕嵐|晚明文人生活與旅遊風氣|公安派與性靈說|公安派與復古派：文學主張|勒盛始|先賓後主、色彩與時間的描寫、留白作結
+廉恥|「四維」是什麼？「清議」是什麼？|《五代史》馮道、《顏氏家訓》|明清易代與士大夫氣節|顧炎武的經世致用之學與讀書筆記|知恥與無恥：文中人物|所維尤|引證豐富、層層推論、由史事評論當世
+左忠義公逸事|「逸事」是什麼文體？|視學、廠獄、炮烙與東林黨|明末東林黨與宦官之爭|桐城派與「義法」|左光斗與史可法：言行與精神的傳承|及微即|選取典型事件、以小見大、側面烘托
+孔明借箭|「章回小說」是什麼？|都督、軍令狀、水寨與擂鼓|赤壁之戰與三國史事|歷史演義小說|正史與《三國演義》：借箭故事與人物形象|戲中調|人物對照、懸念的安排、對話推進情節
+范進中舉|「進學」「中舉」是什麼？科舉有哪些等級？|秀才、舉人、進士與相公、老爺的稱呼|清代科舉制度與士人處境|章回小說與諷刺小說|胡屠戶、張鄉紳與鄰居：范進中舉前後的態度|進中體|前後對比、誇張與白描、以言行諷刺
+劉姥姥進大觀園|「大觀園」是什麼？|鳳姐、鴛鴦、賈母等人物關係與宴席規矩|清代貴族家庭生活|章回小說與《紅樓夢》|眾人的笑：姿態與身分性格|拿笑站|以「笑」寫眾生相、雅俗對照、外來者的視角
+勞山道士|《聊齋誌異》是什麼樣的書？|道士、觀宇與法術|清初文人處境與蒲松齡科考|文言短篇小說由志怪、傳奇到《聊齋》|王生學道前後：動機與態度|故負辭|奇幻情節寓諷刺、伏筆與照應、「異史氏曰」的評論
+裨海紀遊選|「裨海」是什麼意思？|莽葛、硫土、番社等名詞|康熙年間清領初期的臺灣|清代臺灣遊記文學|〈裨海紀遊選〉與〈東番記〉：觀察方式|履導蓋|依行程寫景、親身感受、譬喻摹寫
+勸和論|「分類械鬥」是什麼？|閩、粵、漳、泉的分別|清代臺灣的移民社會與械鬥|清代臺灣的古文|作者認為應有的相處與當時現況|類俱蓋|就字義說理、正反對照、以地方安危勸說
+鹿港乘桴記|「乘桴」的典故是什麼？|街衢、商行、海關與鹽田|日治初期的鹿港變化|日治時期臺灣古典散文|鹿港的昔日與今日|望直利|今昔對比、駢散相間、寄託亡國之痛
+臺灣通史序|「通史」是什麼？「序」有何作用？|府志、縣志與史書體例|日治時期的臺灣與修史|序跋文體與臺灣古典散文|〈臺灣通史序〉與〈太史公自序〉：著史動機|固興乘|以「史」字貫串、設問說明困難、排比史事
+畫菊自序|「自序」是什麼文體？|菊花的象徵與詩書畫用語|日治時期臺灣的女性文人|序跋文體與駢文|歷代愛菊、畫菊的人物與作者|好畫工|駢偶句式、用典、以菊明志
+世說新語選|「志人小說」是什麼？|德行、言語等門類|魏晉名士與清談風氣|六朝志人、志怪小說|選文各則：門類、人物與性情|因擬造|簡筆寫神態、對比襯托、以言語見性情
+論語選|「語錄體」是什麼？《論語》如何成書？|孔門弟子、六藝與春秋官制|春秋時代禮崩樂壞|先秦諸子散文：由語錄體開始|孔子與孟子：論仁、論政|與比使|對話見性情、善用譬喻、言簡意深
+孟子選|《孟子》如何成書？對話體有何特色？|四端、井田與諸侯稱謂|戰國兼併與百家爭鳴|先秦諸子散文：由語錄到對話論辯|孟子與荀子：人性論|與養為|善用譬喻、步步設問、氣勢充沛的排比
+小國寡民|「小國寡民」是什麼？後世如何理解？|什伯之器、舟輿、結繩|春秋戰國的兼併戰爭|先秦諸子散文與《老子》的韻文體|「小國寡民」「大同」「桃花源」：理想社會|重徙甘|正反句式、排比、以具體生活寫理想
+天下皆知美之為美|「相對」是什麼？「無為」是什麼？|音與聲、聖人的用法|春秋戰國的社會變動|先秦諸子散文與《老子》的韻文體|老子與孔子：對「教」與「為」的看法|已居處|相對概念並列、排比、由現象推到處世
+江海所以能為百谷王|「百谷王」是什麼意思？|江海與谷的比喻|春秋戰國的君民關係|先秦諸子散文與《老子》的韻文體|老子與孟子：理想的君王|下先處|譬喻開篇、正言若反、因果推論
+寵辱若驚|「寵辱若驚」是什麼意思？後世用法有何改變？|「身」與「天下」的關係|春秋戰國的政治風險|先秦諸子散文與《老子》的韻文體|老子與莊子：對「身」的看法|貴患若|自問自答、層遞、頂真式的推論
+老子選|《老子》如何成書？「道」是什麼？|道、德、無為、自然等概念|春秋戰國的社會變動|先秦諸子散文與道家|老子與莊子：思想與文體||正言若反、譬喻說理、韻文句式
+庖丁解牛|「寓言」是什麼？「養生主」如何解釋？|《桑林》《經首》與牛體結構名詞|戰國時代與莊子處境|先秦諸子散文與寓言|良庖、族庖與庖丁：用刀的方式與境界|族善解|以寓言說理、動作與聲音摹寫、對比層次
+秋水（濠梁之辯）|「名家」是什麼？惠施是誰？|濠水與橋梁|戰國名辯風氣|先秦諸子散文與寓言|莊子與惠子：認識事物的方式|安固全|往復問答、語意轉換、以情境結束辯論
+莊子選|《莊子》如何成書？內、外、雜篇有何不同？|寓言、重言、卮言|戰國時代與莊子處境|先秦諸子散文與道家|莊子與老子：思想與文體||以寓言說理、想像豐富、對話論辯
+公輸|「雲梯」是什麼？墨家為何擅長守城？|公輸盤、郢、守城器械|戰國初年的攻伐戰爭|先秦諸子散文與墨家|墨子說服公輸盤與楚王：方法|說見為|類比說理、步步進逼、行動與言論並行
+兼愛|「兼愛」是什麼？和「仁愛」有何不同？|父子、兄弟、君臣的倫理|戰國時代的戰亂|先秦諸子散文與墨家|墨家「兼愛」與儒家「仁愛」|亂惡故|由因求果的推論、正反論證、反覆排比
+非攻|「非」在篇名中是什麼意思？墨子反對哪種戰爭？|園圃、扞、戈劍等名物|戰國時代的攻伐戰爭|先秦諸子散文與墨家|偷竊與攻國：世人評價的矛盾|義入非|層遞推論、類比、以常識揭露矛盾
+墨子選|《墨子》如何成書？「三表法」是什麼？|鉅子、墨者與守城器械|戰國時代的攻伐戰爭|先秦諸子散文與墨家|墨家與儒家：主張||邏輯清楚的推論、類比、質樸少文飾
+韓非子選|《韓非子》是什麼樣的書？法、術、勢是什麼？|寓言人物與戰國官職|戰國末年的變法與富國強兵|先秦諸子散文與法家|韓非與荀子、儒家：治國主張|說勢法|以寓言說理、分析細密、正反設論
+宣州謝朓樓餞別校書叔雲|「餞別」詩有哪些寫法？|蓬萊、建安骨、小謝與校書郎|安史之亂前的李白|七言古詩與李白詩風|李白與杜甫：抒發懷抱的方式|覽發銷|起筆突兀、情感跌宕、以水喻愁
+將進酒|「將進酒」的「將」是什麼意思？樂府舊題是什麼？|鐘鼓饌玉、陳王、岑夫子與丹丘生|盛唐與李白離開長安之後|樂府詩與李白的歌行|曹操〈短歌行〉與〈將進酒〉：飲酒與人生|將須盡|誇飾、長短句錯落、悲與豪的轉折
+蜀道難|「蜀道難」為樂府舊題，原寫什麼？|蠶叢、五丁、劍閣、錦城等地名與神話|盛唐與蜀地形勢|樂府詩與李白的浪漫詩風|〈蜀道難〉與杜甫詩：想像與寫實|當絕危|反覆詠歎、神話與誇飾、句式長短變化
+長恨歌|「長恨」的「恨」是什麼意思？|驪宮、霓裳羽衣曲、金釵鈿合|唐玄宗、楊貴妃與安史之亂|長篇敘事詩與唐傳奇〈長恨歌傳〉|〈長恨歌〉前半與後半：諷諭與同情|恨重為|敘事與抒情結合、想像仙境、對偶與頂真
+詠史詩之一|「詠史詩」是什麼？|〈過秦論〉、〈子虛賦〉、司馬穰苴等典故|西晉門閥制度|太康文學與詠史詩|左思與陶淵明：功名與退隱|著騁眄|借史詠懷、用典、志向與退隱並寫
+飲酒詩之五|為何題為「飲酒」卻不寫酒？|東籬、南山與菊花的象徵|東晉末年的政局與隱逸風氣|田園詩的開創|陶淵明與王維：自然景物的寫法|見爾真|設問自答、平淡自然、情景理交融
+石壕吏|「新題樂府」是什麼？「三吏三別」是哪些詩？|鄴城戍、河陽役與徵兵制度|安史之亂與鄴城之戰|社會寫實詩與新樂府的先聲|〈石壕吏〉與〈陌上桑〉：敘事詩的人物與對話|致絕|藏問於答、客觀敘事、以夜晚與天明為結構
+雨霖鈴（寒蟬淒切）|「慢詞」是什麼？「雨霖鈴」的由來？|都門帳飲、蘭舟、長亭|北宋的城市生活與柳永仕途|婉約詞與慢詞的發展|柳永與蘇軾：詞風|緒發|虛實相生、點染手法、情景交融
+大德歌・秋|「散曲」是什麼？襯字有何作用？|陳摶、寒蛩、芭蕉的意象|元代書會才人與曲壇|散曲的興起與元曲四大家|關漢卿與馬致遠：寫秋的方式|便罷打|疊字摹聲、口語與襯字、以聲音襯愁
+牡丹亭・遊園|「傳奇（戲曲）」是什麼？曲牌、賓白、科介是什麼？|旦、貼等腳色與妝飾名詞|晚明禮教與尚情思潮|由元雜劇到明傳奇、崑曲|元雜劇與明傳奇：體制|關韶便|唱詞情景交融、賓白與唱詞配合、以春景寫人物心理
+與元微之書|書信文有哪些格式與稱謂？|司馬、廬山草堂與月俸|中唐政局與元稹、白居易貶謫|中唐新樂府運動與書信散文|元稹與白居易：遭遇與情誼|況置安|真誠的口語敘述、條列「三泰」、以呼喚對方名字抒情
+大學經一章|「大學」是什麼意思？「四書」如何形成？|三綱領與八條目|先秦儒家與宋代理學|《禮記》到「四書」的經典化|三綱領與八條目：內容與關係|親格致|層遞與頂真、順推與逆推、綱目分明
+謀攻|「兵法」是什麼樣的書？「全」與「破」是什麼意思？|軍、旅、卒、伍與攻城器械|春秋末年的戰爭型態|先秦兵家著作與諸子散文|伐謀、伐交、伐兵、攻城：代價與結果|全識輔|層次分明的排序、排比、正反推論
+孫子選|《孫子兵法》如何成書？十三篇講什麼？|先秦軍隊編制與器械|春秋末年的戰爭型態|先秦兵家著作|孫子與墨子：對戰爭的看法||排序與分類、排比、言簡意賅
+東番記|「東番」指哪裡？|魍港、大員等舊地名與社、公廨|明代萬曆年間沈有容入臺|明代臺灣地理與風俗記錄|〈東番記〉與〈裨海紀遊選〉：觀察方式|居習始|分項記錄、質樸的說明文字、以評論作結
+生年不滿百|「古詩十九首」是什麼？|秉燭、王子喬與神仙傳說|東漢末年士人的生死焦慮|五言古詩的形成|〈生年不滿百〉與〈行行重行行〉：主題與情感|惜期費|直抒胸臆、對比、設問
+黃鶴樓|黃鶴樓在哪裡？有哪些傳說？|漢陽、鸚鵡洲|盛唐詩人的漫遊|七言律詩的發展|崔顥〈黃鶴樓〉與李白〈登金陵鳳凰臺〉|去空歷|虛實相接、重字與疊字、由景入鄉愁
+過華清宮（其一）|「華清宮」是什麼地方？「詠史詩」是什麼？|驛馬、荔枝與驪山|唐玄宗後期與安史之亂|晚唐詠史絕句|杜牧〈過華清宮〉與〈阿房宮賦〉：諷諭方式|第知|以小見大、懸念與揭曉、含蓄諷刺
+烏衣巷|「烏衣巷」是什麼地方？「懷古詩」是什麼？|朱雀橋、王謝兩家|中唐與六朝古都金陵|懷古詩|〈烏衣巷〉與〈黃鶴樓〉：今昔之感|斜舊尋|以燕子串連今昔、對偶、不直接議論
+詩經選一|《詩經》是什麼？「六義」是什麼？|十五國風、雅、頌與草木鳥獸名|西周到春秋的社會生活|《詩經》與中國詩歌的源頭|《詩經》與《楚辭》：地域、句式、手法|好思|重章疊詠、賦比興、四言節奏
+詩經選二|《詩經》的「風」「雅」「頌」有何不同？|〈七月〉的曆法農事、契與商族始祖傳說|西周到春秋的征戍、農事與祭祀|《詩經》與中國詩歌的源頭|國風、小雅、商頌：題材與語氣|言于如|重章疊詠、賦比興、鋪敘時序`.split("\n").map(l=>{const p=l.split("|");return [p[0],p.slice(1)];}));
+const SK_FIELDS=[["intro","題解"],["author","作者"],["basics","基本知識"],["litHistory","文學史知識"],["original","課文"],["zhuyin","注音"],["translation","譯文"],["notes","注釋"],["rhetoric","修辭"],["wordPoints","形音義要點"],["appreciation","鑑賞要點"]];
+function skGuide(x){return GUIDE.get((x.title||"").trim())||["（這一課的關鍵詞或文體）是什麼？","讀懂課文需要的名物、制度、地理","時代背景","文體或流派的演變","（相關的流派、作者或作品）","","結構、敘述、修辭各一點"];}
+function skOn(x){return !x.lib&&!stuView&&readLayout!=="v";}
+function skParent(x){return db.texts.find(c=>c!==x&&(c.structure||"").trim()&&collMembers(c).some(o=>o.t===x));}
+function skFields(x){
+  const coll=(x.structure||"").trim();
+  return SK_FIELDS.filter(([k])=>coll?/^(intro|author|basics|litHistory)$/.test(k):!(/^(basics|litHistory)$/.test(k)&&skParent(x)));
+}
+/* 2＝已填、1＝填了一部分、0＝空白 */
+function skState(x,k){
+  if(k==="author"){const a=findAuthor(x.author);return !a?0:["free","events"].every(f=>(a[f]||"").trim())?2:1;}
+  const v=String(x[k]||"").trim();
+  /* 題解只有匯入時的出處、版本說明，算填了一部分 */
+  if(k==="intro"&&v&&v.split(/\n+/).every(l=>/^(出處|原文來源|作者|分章|※|!\[|.{2,4}選[一二]?[：:])/.test(l.trim())))return 1;
+  return !v?0:v.includes(TODO)?1:2;
+}
+/* 依原文切出段落（單篇）或各章（合併成一篇的選集），附上起訖文字 */
+function skUnits(x){
+  const ls=String(x.original||"").split(/\n+/).map(t=>t.trim()).filter(t=>t&&!IMG_RE.test(t));
+  const span=t=>{const c=t.replace(/^（序）/,"").split(/[，。；！？：、]/).map(p=>p.replace(/[「」『』（）]/g,"").trim()).filter(Boolean);return c.length>1?c[0]+"……"+c[c.length-1]:c[0]||"";};
+  if(ls.some(l=>/^#/.test(l))){const ch=[];ls.forEach(l=>{const m=l.match(/^(#{2,3})\s*(.+)$/);
+      if(!m){if(ch.length)ch[ch.length-1].t+=l;return;}
+      const p=m[2].split(/──/);ch.push({h:p[0].trim(),zhi:(p[1]||"").trim(),t:""});});
+    return {chapters:ch.filter(c=>c.t).map(c=>({label:c.h,zhi:c.zhi,span:span(c.t)}))};}
+  const g=x.genre||"";
+  if(/律詩/.test(g)){const s=sentences(x.original);if(s.length===4)return {parts:s.map((o,i)=>({label:["首聯","頷聯","頸聯","尾聯"][i],span:span(o.s)}))};}
+  const pre=/^（序）/.test(ls[0]||"")?[{label:"序",span:span(ls.shift())}]:[];
+  const ci=/^詞/.test(g)&&ls.length===2,jue=/絕句/.test(g)&&ls.length===2;
+  return {parts:pre.concat(ls.map((l,i)=>({label:ci?["上片","下片"][i]:jue?["前兩句","後兩句"][i]:"第"+(CN[i]||i+1)+"段",span:span(l)})))};
+}
+/* 例句：含有該字的一小段原文 */
+function skExample(x,c){
+  for(const o of sentences(x.original)){if(!o.s||!o.s.includes(c))continue;
+    const b=o.s.split(/(?<=[，；：、])/),i=b.findIndex(p=>p.includes(c));
+    const t=(b[i].length<7&&b[i+1]?b[i]+b[i+1]:b[i]).replace(/[「」『』（）]|[，；：、。！？]+$/g,"");
+    return t.replace(c,"「"+c+"」");}
+  return "";
+}
+function skText(x,k){
+  const [k1,k2,h1,h2,cmp,chars,feat]=skGuide(x),T=TODO,ti=x.title||"本文";
+  if(k==="basics")return `## 一、${k1}
+- **本義與由來：** ${T}
+- **在本文中的意思或作用：** ${T}
+- **其他常見用法或例子：** ${T}
+
+## 二、${k2}
+| 名稱 | 說明 | 在課文中的位置或作用 |
+|---|---|---|
+| ${T} | | |
+| ${T} | | |`;
+  if(k==="litHistory"){const [a,b]=cmp.split("："),ab=a.split(/與(?![^〈]*〉)/),[A,B]=ab.length===2?ab:[T+"甲",T+"乙"];return `## 一、時代背景：${h1}
+- **發生了什麼事：** ${T}（事件多時可改成年表）
+- **對作者和本文的影響：** ${T}
+
+## 二、文學發展：${h2}
+- **起源與演變：** ${T}
+- **代表作家與作品：** ${T}
+- **特色：** ${T}
+
+## 三、比較：${a}
+${b?`比較重點：${b}\n`:""}
+| 比較項目 | ${A} | ${B} |
+|---|---|---|
+| ${T} | | |
+| ${T} | | |
+
+## 四、教學連結：從〈${ti}〉看${h2}
+- **課文例證：** ${T}`;}
+  if(k==="wordPoints")return ([...chars].map(c=>`${c}：1. ${T}字音、字義\n△${skExample(x,c)}（${(x.author||"").replace(/[（(].*$/,"")}〈${ti}〉）\n${c}：2. ${T}其他字義\n△${T}其他課文的例句（出處）`).join("\n")||`字：1. ${T}字音、字義\n△${T}例句（出處）`)+`\n形近字：${T}字形相近的字，各寫讀音、字義、詞例`;
+  if(k!=="appreciation")return "";
+  const u=skUnits(x),ls=u.chapters||u.parts,n=ls.length,feats=feat.split("、").map(f=>`- **${f}：** ${T}文中例子與效果`).join("\n");
+  const rows=n===1?["第一層","第二層","第三層"].map(l=>`| ${l} | ${T} | ${T} |`):n>12&&!u.chapters?["開頭","發展","轉折","結尾"].map(l=>`| ${l}（第＿～＿段） | ${T} | ${T} |`):ls.map(p=>`| ${p.label} | ${p.zhi||T} | ${p.span} |`);
+  const part=(l,i)=>`### （${CN[i+1]}）${l}\n- **內容：** ${T}寫了什麼、怎麼寫\n- **作用：** ${T}和主旨的關係`;
+  return `## 一、主旨
+
+### （一）全文主旨
+${T}一兩句話說完
+
+### （二）${u.chapters?"各章":"各段"}要旨
+| ${u.chapters?"章":"段落"} | 要旨 | 起訖 |
+|---|---|---|
+${rows.join("\n")}
+
+## 二、文意鑑賞
+
+### （一）寫作時間與背景
+${x.year?`- **寫作時間：** ${x.year}\n`:""}- **寫作緣由：** ${T}
+
+${(n>8||n===1?(u.chapters?["各章的共同主題","代表章節的說理或寫法","各章之間的關聯"]:["開頭","中間（發展與轉折）","結尾"]):ls.map(p=>p.label)).map(part).join("\n\n")}
+
+## 三、寫作特色
+${feats}`;
+}
+const SK_HINT={intro:["篇名由來（題目是什麼意思、為何這樣命名）","寫作緣由","相關地圖或示意圖（需要時）"],
+  original:["原文"],
+  translation:["每行對應原文一句"],notes:["①詞語：解釋（照原文順序，號碼自動標到原文上）"],rhetoric:["①原文詞句：〔修辭名〕例句（說明）；不列類疊"]};
+function skGo(k,t){return `<a href="#" class="sk-go" data-fill="${k}">${t}</a>`;}
+/* 某一欄空白時的整塊空結構 */
+function skBlock(x,k,label,sub){
+  const st=skState(x,k);if(!skOn(x)||(k==="intro"?st===2:st!==0)||(k==="intro"&&(x[k]||"").includes(TODO))||!skFields(x).some(f=>f[0]===k))return "";
+  const n=k==="translation"?`（共 ${sentences(x.original).filter(o=>o.s).length} 句）`:"",t=skText(x,k);
+  const body=k==="wordPoints"?wordPointsHTML(t):t?mdHTML(x,t):SK_HINT[k].map(s=>`<p>${TODO}${esc(s)}${n}</p>`).join("");
+  return (st?"":`<div class="${sub?"tr-h":"hb-sec"} sk-sec">${label}${skGo(k,"填寫")}</div>`)+`<div class="sk">${body}${st?`<p>${skGo(k,"填寫")}</p>`:""}</div>`;
+}
+/* 作者資料缺哪些：自由欄位（主張、風格、影響）與生平大事記 */
+function skAuthor(x){
+  if(!skOn(x)||skState(x,"author")===2)return "";
+  const a=findAuthor(x.author),miss=[];
+  if(!a)miss.push(/佚名|^$/.test((x.author||"").trim())?"作者不詳：成書或流傳經過、編者、版本，寫在題解":"姓名、字號、生卒年、出生地（到「作者」分頁新增）");
+  if(!a||!(a.free||"").trim())if(a)miss.push("文學地位與主張","師承與影響","作品風格","代表作品");
+  if(a&&!(a.events||"").trim())miss.push("生平大事記：出身、求學、仕途轉折、寫作本文前後、晚年（每筆寫標題、年份與年歲、說明）");
+  return `${a?"":`<div class="hb-sec sk-sec">作者</div>`}<div class="sk">${miss.map(s=>`<p>${TODO}${esc(s)}</p>`).join("")}<p>${skGo(a?"author":/佚名|^$/.test((x.author||"").trim())?"intro":"author","填寫")}</p></div>`;
+}
+function skMap(x){
+  if(!skOn(x))return "";
+  const f=skFields(x),st=f.map(([k])=>skState(x,k)),par=!(x.structure||"").trim()&&skParent(x);
+  return `<div class="sk-map"><b>架構 ${st.filter(s=>s===2).length}／${f.length}</b>${f.map(([k,l],i)=>`<a href="#" class="sk-go${st[i]===2?" ok":""}" data-fill="${k}">${["○","◐","✓"][st[i]]} ${l}</a>`).join("")}${par?`<span>基本知識、文學史知識和同書各篇共用，填在〈${esc(par.title)}〉</span>`:""}</div>`;
+}
+function skFill(x,k){
+  if(k==="author"){const a=findAuthor(x.author);if(a){evEdit=!!(a.free||"").trim();gotoTab("authors",a.id);return;}
+    if(!/佚名|^$/.test((x.author||"").trim())){gotoTab("authors",null);return;}k="intro";}
+  textMode="edit";renderEditor();
+  const el=$("#editor").querySelector(`[data-k="${k}"]`);if(!el)return;
+  if(!el.value.trim()){const t=skText(x,k);if(t){el.value=t;el.rows=Math.min(30,t.split("\n").length+2);}} /* 還沒動手改就不會存 */
+  el.scrollIntoView({block:"center"});el.focus({preventScroll:true});el.setSelectionRange(0,0);
+}
+/* 還留著【待填】的行，以及底下沒有內容的標題，加上 tx：學生版與列印不顯示 */
+function skMark(book){
+  book.querySelectorAll(".todo").forEach(t=>{const e=t.closest("li,tr,p,.note-line,.ho-q,.ho-quote,.hts-i,.ho-h1,.ho-h2,.ho-h3");if(!e||e.closest(".sk"))return;e.classList.add("tx");
+    for(let n=e.nextElementSibling;n&&n.classList.contains("wp-ex");n=n.nextElementSibling)n.classList.add("tx");});
+  if(!book.querySelector(".tx"))return;
+  const all=(e,q)=>{const c=[...e.querySelectorAll(q)];return c.length&&c.every(i=>i.classList.contains("tx"));};
+  book.querySelectorAll(".ho-tw").forEach(e=>{if(all(e,"tbody tr"))e.classList.add("tx");});
+  book.querySelectorAll("ul").forEach(e=>{if(all(e,"li"))e.classList.add("tx");});
+  book.querySelectorAll(".rh-row").forEach(e=>{if(all(e,".note-line"))e.classList.add("tx");});
+  const lv=e=>{const m=e.className.match(/\bho-h([123])/);return m?+m[1]:9;};
+  [...book.querySelectorAll(".ho-h1,.ho-h2,.ho-h3")].reverse().forEach(h=>{let n=h.nextElementSibling;
+    while(n&&lv(n)>lv(h)){if(!n.classList.contains("tx"))return;n=n.nextElementSibling;}h.classList.add("tx");});
+}
+function skTodo(h){return h.split(TODO).join('<span class="todo">待填</span>');}
+function renderBook(x){return skTodo(renderBook0(x));}
+function renderBook0(x){
   if((x.structure||"").trim()) return renderCollection(x);
   const meta=[x.era,x.author].filter(Boolean).join("・");
   const sub=[x.category&&"【"+x.category+"】",x.genre,x.year&&"寫作："+x.year,x.grade,x.edition,x.volume&&"第"+x.volume+"冊",x.lessonNo&&"第"+x.lessonNo+"課",x.source&&"來源："+x.source].filter(Boolean).join("　");
@@ -1522,7 +1778,7 @@ function renderBook(x){
   const hasT=(x.original||"").trim(), hasI=(x.intro||"").trim();
   const empty=`<div class="bk-empty">還沒有原文，按「編輯」輸入。</div>`;
   const mine=(x.myNotes||"").trim()?`<div class="bk-mine"><b>我的重點筆記</b>\n${esc(x.myNotes)}</div>`:"";
-  let h=`<div class="book ${readLayout==="v"?"is-v":"is-h"}${x.lib?" is-lib":""}">`;
+  let h=`<div class="book ${readLayout==="v"?"is-v":"is-h"}${x.lib?" is-lib":""}${stuView?" stu":""}">`;
   if(readLayout==="v"){
     h+=`<div class="vb kai v-main"><div class="v-title">${esc(x.title||"(未命名)")}</div><div class="v-meta">${esc([meta,sub].filter(Boolean).join("　"))}</div>`;
     if(hasI) h+=`<div class="v-label">題解</div><div class="v-intro">${paraHTML(x.intro)}</div>`;
@@ -1538,15 +1794,19 @@ function renderBook(x){
     if(!hasT) h+=empty;
     
   }else{
-    h+=`<div class="hb-head"><div class="hb-title kai">${esc(x.title||"(未命名)")}</div><div class="hb-meta">${esc(meta)}${meta&&sub?"　｜　":""}${esc(sub)}</div>${tagsH}</div>`;
+    h+=`<div class="hb-head"><div class="hb-title kai">${esc(x.title||"(未命名)")}</div><div class="hb-meta">${esc(meta)}${meta&&sub?"　｜　":""}${esc(sub)}</div>${tagsH}</div>`+skMap(x);
     if(hasI) h+=`<div class="hb-sec">題解</div><div class="hb-intro">${paraHTML(x.intro)}</div>`;
-    h+=authorCardHTML(x,false);
+    h+=skBlock(x,"intro","題解")+authorCardHTML(x,false)+skAuthor(x)+skBlock(x,"basics","基本知識");
     if((x.basics||"").trim()) h+=`<div class="hb-sec">基本知識</div><div class="hb-intro hb-basics">${mdHTML(x,x.basics)}</div>`;
     if((x.litHistory||"").trim()) h+=`<div class="hb-sec">文學史知識</div><div class="hb-intro hb-basics">${mdHTML(x,x.litHistory)}</div>`;
+    h+=skBlock(x,"litHistory","文學史知識");
     h+=`<div class="hb-cols solo"><div><div class="hb-sec">課文</div>${hasT?`<div class="hb-text kai">${paraHTML(x.original,"",x.zhuyin)}</div>`:empty}</div>`;
     
     h+=`</div>`;
     const ht=transHTML(x); if(ht) h+=`<div class="hb-sec">譯文與字辭</div><div class="hb-intro">${ht}</div>`;
+    const sk=hasT?["translation","notes","rhetoric","wordPoints"].map((k,i)=>skBlock(x,k,["譯文","注釋","修辭","形音義要點"][i],true)).join(""):"";
+    if(sk) h+=(ht?"":`<div class="hb-sec sk-sec">譯文與字辭</div>`)+sk;
+    if(hasT) h+=skBlock(x,"appreciation","鑑賞要點");
     if((x.appreciation||"").trim()) h+=`<div class="hb-sec">鑑賞要點</div><div class="hb-intro hb-basics">${mdHTML(x,x.appreciation)}</div>`;
     if((x.pairing||"").trim()) h+=`<div class="hb-sec">對讀建議</div><div class="hb-intro">${paraHTML(x.pairing)}</div>`;
   }
@@ -1594,9 +1854,11 @@ function renderCollection(x){
   const sub=[x.category&&"【"+x.category+"】",x.genre,x.year&&"寫作："+x.year,x.grade,x.edition,x.volume&&"第"+x.volume+"冊",x.lessonNo&&"第"+x.lessonNo+"課",x.source&&"來源："+x.source].filter(Boolean).join("　");
   const V=readLayout==="v";
   let total=0;
-  let h=`<div class="book coll ${V?"is-v":"is-h"}">`;
-  h+=`<div class="hb-head"><div class="hb-title kai">${esc(x.title||"(未命名)")}</div><div class="hb-meta">${esc(meta)}${meta&&sub?"　｜　":""}${esc(sub)}</div></div>`;
+  let h=`<div class="book coll ${V?"is-v":"is-h"}${stuView?" stu":""}">`;
+  h+=`<div class="hb-head"><div class="hb-title kai">${esc(x.title||"(未命名)")}</div><div class="hb-meta">${esc(meta)}${meta&&sub?"　｜　":""}${esc(sub)}</div></div>`+skMap(x);
   if((x.intro||"").trim()) h+=`<div class="hb-sec">題解</div><div class="hb-intro">${paraHTML(x.intro)}</div>`;
+  h+=skBlock(x,"intro","題解")+authorCardHTML(x,false)+skAuthor(x);
+  [["basics","基本知識"],["litHistory","文學史知識"]].forEach(([k,l])=>{h+=(x[k]||"").trim()?`<div class="hb-sec">${l}</div><div class="hb-intro hb-basics">${mdHTML(x,x[k])}</div>`:skBlock(x,k,l);});
   // 結構總覽
   h+=`<div class="hb-sec">本課架構</div><div class="c-map">${secs.map((sec,si)=>`<div class="c-map-sec">${sec.title?`<div class="c-map-h"><a href="#" data-jump="sec${si}">${esc(sec.title)}</a>${sec.sub?`<span>${esc(sec.sub)}</span>`:""}</div>`:""}<ol start="${total+1}">${sec.items.map((it,ii)=>{total++;const t=findText(it.title,x);return `<li><a href="#" data-jump="it${si}_${ii}">〈${esc(it.title)}〉</a>${it.src?`<span class="c-src">${esc(it.src)}</span>`:""}${it.tag?`<span class="c-tag">${esc(it.tag)}</span>`:""}${t?"":`<span class="c-miss">課文庫找不到</span>`}</li>`;}).join("")}</ol></div>`).join("")}</div>`;
   let n=0;
@@ -1619,6 +1881,7 @@ function renderCollection(x){
         if(it.tag)h+=`<div class="c-zhi"><span>章旨</span>${esc(it.tag)}</div>`;
         h+=`<div class="hb-cols solo"><div>${hasT?`<div class="hb-text kai">${paraHTML(t.original,"",t.zhuyin)}</div>`:`<div class="bk-empty">這篇還沒有原文。</div>`}</div></div>${th?`<div class="hb-sec">譯文與字辭</div><div class="hb-intro">${th}</div>`:""}`;
       }
+      if((t.appreciation||"").trim())h+=`<div class="hb-sec">鑑賞要點</div><div class="hb-intro hb-basics">${mdHTML(t,t.appreciation)}</div>`;
       h+=`</div>`;
     });
     h+=`</section>`;
@@ -1644,6 +1907,9 @@ function fitVertical(el,minEm,maxEm){
 }
 function bindBook(root){
   const book=root.querySelector(".book");if(!book)return;
+  skMark(book);
+  const cur=db.texts.find(t=>t.id===selId);
+  book.querySelectorAll("[data-fill]").forEach(a=>a.onclick=e=>{e.preventDefault();skFill(cur,a.dataset.fill);});
   const fit=()=>{
     book.querySelectorAll(".v-main").forEach(m=>fitVertical(m,10,30));
     book.querySelectorAll(".v-notes").forEach(n=>fitVertical(n,8,26));
