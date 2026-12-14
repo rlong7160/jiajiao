@@ -360,7 +360,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r37</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r38</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -995,6 +995,7 @@ function renderEditor(){
       ${field("notes","註釋（每行一則「①詞語：解釋」，號碼自動標在譯文區的原文詞語上）",x.notes,"full","textarea",'rows="8"')}
       ${field("rhetoric","修辭（每行一則「①原文詞句：【修辭名】例句（說明）」；號碼以另一色標在原文詞句後，下方依修辭分類列出",x.rhetoric||"","full","textarea",'rows="6"')}
       ${field("wordPoints","形音義要點（「## 小標」分組；每行「字：字義」，例句另起一行以「△」開頭；同一個字的各行會併在一起）",x.wordPoints||"","full","textarea",'rows="8"')}
+      ${field("appreciation","鑑賞要點（格式同「基本知識」：# 標題、- 條列、| 表格）",x.appreciation||"","full","textarea",'rows="8"')}
       ${field("intro","題解與作者介紹",x.intro,"full","textarea",'rows="6"')}
       ${field("basics","基本知識（文體、時代背景、文學常識等；可用教材內容的格式）",x.basics||"","full","textarea",'rows="8"')}
       ${field("litHistory","文學史知識（文學流派、文體演變、在文學史上的地位等；可用教材內容的格式；補充框：用「[[補充]]」一行開頭、「[[/補充]]」一行結尾框起來；橫向時間軸：「[[時間軸]]」＋每行「年份｜標題｜副標｜說明」；依年數按比例的年表：「[[年表]]」＋「朝｜起年｜迄年｜年號｜皇帝」「事｜年份｜標題｜說明」，空一行結束）",x.litHistory||"","full","textarea",'rows="8"')}
@@ -1171,7 +1172,7 @@ $("#importFile").onchange=async e=>{
     let ch=false;AUTHOR_FIELDS.forEach(k=>{if(a[k]&&!String(ex[k]||"").trim()){ex[k]=String(a[k]);ch=true;}});if(ch){ex.updatedAt=Date.now();aFilled++;}});
   const key=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
   const have=new Set(db.texts.map(key));
-  const fields=["wordPoints","rhetoric","translation","basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing"];
+  const fields=["appreciation","wordPoints","rhetoric","translation","basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing"];
   let added=0,tagged=0,replaced=0,skipped=[];const now=Date.now();
   list.forEach((t,i)=>{
     if(!t||!t.title)return;
@@ -1467,6 +1468,7 @@ function renderBook(x){
     if((x.litHistory||"").trim()) h+=`<div class="v-label">文學史知識</div><div class="v-intro">${mdHTML(x,x.litHistory)}</div>`;
     if(hasT) h+=`<div class="v-label">課文</div><div class="v-text">${paraHTML(x.original,"",x.zhuyin)}</div>`;
     const vt=transHTML(x,true); if(vt) h+=`<div class="v-label">譯文與字辭</div><div class="v-intro">${vt}</div>`;
+    if((x.appreciation||"").trim()) h+=`<div class="v-label">鑑賞要點</div><div class="v-intro">${mdHTML(x,x.appreciation)}</div>`;
     if((x.pairing||"").trim()) h+=`<div class="v-label">對讀建議</div><div class="v-intro">${paraHTML(x.pairing)}</div>`;
     h+=`</div>`;
     if((x.rhetoric||"").trim()) h+=`<div class="tr-h">修辭</div>${rhetoricHTML(x.rhetoric)}`; if((x.wordPoints||"").trim()) h+=`<div class="tr-h">形音義要點</div>${wordPointsHTML(x.wordPoints)}`; /* 直排版：表格橫書，放在直書區外面 */
@@ -1482,6 +1484,7 @@ function renderBook(x){
     
     h+=`</div>`;
     const ht=transHTML(x); if(ht) h+=`<div class="hb-sec">譯文與字辭</div><div class="hb-intro">${ht}</div>`;
+    if((x.appreciation||"").trim()) h+=`<div class="hb-sec">鑑賞要點</div><div class="hb-intro hb-basics">${mdHTML(x,x.appreciation)}</div>`;
     if((x.pairing||"").trim()) h+=`<div class="hb-sec">對讀建議</div><div class="hb-intro">${paraHTML(x.pairing)}</div>`;
   }
   return h+memberOfHTML(x)+handoutHTML(x)+(stuView?"":mine)+`</div>`;
