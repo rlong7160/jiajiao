@@ -212,7 +212,7 @@
   .ho-q{margin:8px 0 2px}.ho-qn{font-weight:bold;margin-right:4px}
   .ho-ans{color:#b33;margin:0 0 6px 1.4em;font-size:14px}
   @media print{.handout{break-before:auto}.ho-q{break-inside:avoid}}
-  .ho-sup{writing-mode:horizontal-tb;position:relative;margin:16px 0 14px;padding:26px 16px 10px;background:#eef5fb;border:1.5px solid #8fb3d6;border-left:5px solid #2f5d8a;border-radius:8px;display:flow-root}
+  .ho-sup{clear:both;writing-mode:horizontal-tb;position:relative;margin:16px 0 14px;padding:26px 16px 10px;background:#eef5fb;border:1.5px solid #8fb3d6;border-left:5px solid #2f5d8a;border-radius:8px;display:flow-root}
   .ho-sup-tag{position:absolute;top:-1px;left:-1px;background:#2f5d8a;color:#fff;font-size:12px;letter-spacing:2px;padding:2px 12px 3px;border-radius:7px 0 8px 0;font-weight:bold}
   .ho-sup .ho-h1:first-of-type,.ho-sup .ho-h2:first-of-type{margin-top:4px}
   .ho-sup .ho-table td:first-child{background:#e3eef8}
@@ -229,6 +229,7 @@
   .zt.zq{position:absolute;left:0;top:-.55em;margin:0;align-self:auto}
   .is-v .zy{margin-right:0}
   ruby rt{font-size:.5em;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;color:#444}
+  .hty-p{display:none}
   .hty-wrap{writing-mode:horizontal-tb;margin:12px 0 16px;padding:4px 0 4px;display:flow-root;border:1px solid #dce3ec;border-radius:8px;background:#ffffff}
   .hty{font-size:12px;line-height:1.35;color:#333;padding:0 4px;break-inside:avoid}
   .hty-in{position:relative;margin:0 118px 0 44px}
@@ -360,14 +361,16 @@
     .hb-text{font-size:13pt;line-height:1.9;max-width:none}.hb-text p{margin-bottom:.2em}.is-lib .hb-text{font-size:11.5pt;line-height:1.7}
     .is-h .tr-box{columns:2;column-gap:7mm}.tr-notes,.tr-rh,.tr-h{column-span:all}
     .tr-p{margin-bottom:4pt}.tr-o{font-size:11pt;line-height:1.5}.tr-t{font-size:9.5pt;line-height:1.45;color:#44525f}
-    .tr-h{font-size:10.5pt;margin:0 0 2pt;padding-top:7pt;break-after:avoid}.tr-notes,.tr-rh{font-size:9.5pt;line-height:1.5;margin-top:6pt;padding-top:3pt}.note-line{padding:0 2pt}.rh-row{padding:2pt 0;gap:4pt}.rh-row>b{padding:0}.is-h .tr-rh{columns:2;column-gap:7mm}.tr-rh .wp-ex{break-before:avoid;padding-top:0;padding-bottom:0}
+    .tr-h{font-size:10.5pt;margin:0 0 2pt;padding-top:7pt;break-after:avoid}.tr-notes,.tr-rh{font-size:9.5pt;line-height:1.5;margin-top:6pt;padding-top:3pt}.note-line{padding:0 2pt}.rh-row{display:block;padding:2pt 0 2pt 3.8em}.rh-row>b{float:left;margin-left:-3.8em;padding:0}.is-h .tr-rh{columns:2;column-gap:7mm}.tr-rh .wp-ex{break-before:avoid;padding-top:0;padding-bottom:0}
     .ho-h1{font-size:13pt;margin:8pt 0 3pt}.ho-h2,.au-evh{font-size:11.5pt;margin:7pt 0 3pt;padding-left:5pt;border-left-width:3px}.ho-h3{font-size:10.5pt;margin:5pt 0 2pt}
     .hb-basics ul,.handout ul{margin:2pt 0 4pt;padding-left:1.4em}.handout{margin-top:9pt;padding-top:4pt;line-height:1.55}.ho-q{margin:4pt 0 1pt}.ho-ans{font-size:9.5pt;margin-bottom:3pt}
     .ho-quote,.ho-ref{padding:2pt 7pt;margin:3pt 0}.ho-ref.kai{font-size:11pt}
     .ho-sup{margin:7pt 0;padding:15pt 8pt 4pt;border-width:1px;border-left-width:3px;border-radius:4px}.ho-sup-tag{font-size:8pt;padding:1pt 7pt;border-radius:3px 0 5px 0}
     .ho-table{font-size:9pt;line-height:1.4}.ho-table th,.ho-table td{padding:2.5pt 5pt}.ho-tw-s{break-inside:auto;page-break-inside:auto}
-    .fig{max-width:75mm;margin:4pt auto}.fig.fr,.fig.fl{width:50mm;max-width:50mm;clear:none}.fig.fr{margin:2pt 0 4pt 5mm}.fig.fl{margin:2pt 5mm 4pt 0}.fig img{max-height:62mm}.fig figcaption{font-size:8pt;line-height:1.35;margin-top:1pt}
-    .hty-wrap{zoom:.85;margin:4pt 0 6pt}
+    .fig{max-width:75mm;margin:4pt auto}.fig.fr,.fig.fl{width:50mm;max-width:50mm;clear:none}.hb-intro{display:block}.fig-wrap{display:flow-root;break-inside:avoid}.tl-2,.hb-cols,.tr-box,.ho-tw,.hty-wrap{clear:both}.fig.fr{margin:2pt 0 4pt 5mm}.fig.fl{margin:2pt 5mm 4pt 0}.fig img{max-height:48mm}.fig figcaption{font-size:8pt;line-height:1.35;margin-top:1pt}
+    .hty-wrap{display:none}.hty-p{display:block;writing-mode:horizontal-tb;margin:4pt 0 6pt;padding:6px 10px;border:1px solid #dce3ec;border-radius:4px;background:#fff;font-size:10.5px;line-height:1.25;color:#333;break-inside:avoid;clear:both}
+    .hty-vs{display:flex;align-items:flex-start}.hty-vs.up{align-items:flex-end}.hty-vs>div{flex:none;writing-mode:vertical-rl;white-space:nowrap;display:flex;flex-direction:column;justify-content:center}.hty-vs.up>div{text-align:end}.hty-vs i{font-style:normal;color:#666}
+    .hty-ps{display:flex;height:14px}.hty-ps span{border-right:1px solid #fff;box-sizing:border-box}.hty-sv{display:block;width:100%;height:10px}
     .au-name{font-size:15pt}.au-info,.au-al{font-size:9.5pt;margin-top:1pt}.au-top{margin-bottom:4pt;padding-bottom:4pt}.au-free p{margin:0 0 2pt}
     .tl{margin:3pt 0 3pt 6px;padding-left:16px}.tl-i{margin-bottom:6pt}.tl-i::before{left:-23px;width:9px;height:9px}.tl-t{font-size:10pt}.tl-w{font-size:8.5pt;margin:0}.tl-d{font-size:9.5pt;line-height:1.45}
     .bk-mine{font-size:9.5pt;margin-top:8pt;padding:5pt 8pt}.memberof{font-size:8.5pt;margin-top:6pt}
@@ -380,7 +383,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r40</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r41</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -1254,6 +1257,22 @@ function quoteRef(x,kind,arg){
 function handoutHTML(x){
   const b=mdHTML(x,x.handout);return b?`<div class="handout">${b}</div>`:"";
 }
+/* 列印用年表：整段時間排成一列，標籤直書並排，太近的往旁邊推開、用斜線連回正確年份 */
+function ytlPrintHTML(reigns,evs,yr,E,RC,evColor){
+  const W=640,GAP=27,y0=yr(reigns[0][1]),span=yr(reigns[reigns.length-1][2])+1-y0,X=y=>(y-y0)/span*W;
+  evs=evs.filter(p=>X(yr(p[1]))>=0&&X(yr(p[1]))<W);
+  const spread=xs=>{const o=[];xs.forEach((x,i)=>o.push(Math.max(x,i?o[i-1]+GAP:GAP/2)));
+    for(let i=o.length-1,m=W-GAP/2;i>=0;i--){o[i]=Math.min(o[i],m);m=o[i]-GAP;}return o;};
+  const pct=v=>(v/W*100).toFixed(2)+"%";
+  const lines=(a,b,cols)=>`<svg class="hty-sv" viewBox="0 0 ${W} 10" preserveAspectRatio="none">${a.map((x,i)=>`<line x1="${x.toFixed(1)}" y1="0" x2="${b[i].toFixed(1)}" y2="10" stroke="${cols(i)}" stroke-width="1"/>`).join("")}</svg>`;
+  const labels=(cls,pos,html)=>`<div class="hty-vs ${cls}">${pos.map((v,i)=>`<div style="margin-left:${pct(i?v-pos[i-1]-GAP:v-GAP/2)};width:${pct(GAP)}"><div>${html(i)}</div></div>`).join("")}</div>`;
+  const rx=reigns.map(p=>X((yr(p[1])+yr(p[2])+1)/2)),rp=spread(rx),ex=evs.map(p=>X(yr(p[1]))),ep=spread(ex),col=i=>evColor.get(evs[i]);
+  return `<div class="hty-p">`+labels("up",rp,i=>{const p=reigns[i];return `<b>${E(p[3])}</b>　${E(p[4])}<br><i>${E(p[1])}–${E(p[2])}</i>`;})
+    +lines(rp,rx,()=>"#999")
+    +`<div class="hty-ps">${reigns.map((p,i)=>`<span style="width:${((yr(p[2])+1-yr(p[1]))/span*100).toFixed(3)}%;background:${RC[i%RC.length]}"></span>`).join("")}</div>`
+    +lines(ex,ep,col)
+    +labels("",ep,i=>{const p=evs[i];return `<b><span style="color:${col(i)}">${E(p[1])}年</span>　${E(p[2])}</b>${p[3]?`<br><i>${E(p[3])}</i>`:""}`;})+`</div>`;
+}
 function ytlHTML(items){
   const SP=11,TOP=118,BH=26,LH=66,W=100,ROWSPAN=66;
   const yr=v=>{const m=String(v||"").match(/\d{3,4}/);return m?+m[0]:null;};
@@ -1301,7 +1320,7 @@ function ytlHTML(items){
       h+=`<div class="hty-el" style="left:${l};top:${top}px"><div class="hty-ey" style="color:${c}">${E(p[1])}年</div><div class="hty-et">${E(p[2])}</div>${p[3]?`<div class="hty-ed">${E(p[3])}</div>`:""}</div>`;});
     h+=`</div></div>`;
   });
-  return h+`</div>`;
+  return h+`</div>`+ytlPrintHTML(reigns,evsAll,yr,E,RC,evColor);
 }
 function mdHTML(x,text){
   const src=String(text||"").replace(/\r/g,"");if(!src.trim())return "";
@@ -1328,7 +1347,9 @@ function mdHTML(x,text){
       if(cells.every(c=>/^:?-{2,}:?$/.test(c)))return;
       (tbl=tbl||[]).push(cells);return;}
     if((m=l.match(/^\[\[(原文|注釋)\s*([^\]]*)\]\]$/))){close();h+=quoteRef(x,m[1],m[2]);return;}
-    if((m=l.match(IMG_RE))){close();h+=imgHTML(m[1],m[2]);return;}
+    if((m=l.match(IMG_RE))){close();const f=imgHTML(m[1],m[2]),k=h.lastIndexOf("<p");
+      /* 靠左右的圖提到前一段開頭，讓那一段也繞著圖排 */
+      if(/^<figure class="fig f[rl]"/.test(f)&&k>=0&&h.endsWith("</p>"))h=h.slice(0,k)+f+h.slice(k);else h+=f;return;}
     if((m=l.match(/^(#{1,3})\s+(.*)$/))){close();h+=`<div class="ho-h${m[1].length}">${inlineMd(m[2])}</div>`;return;}
     if(/^(答[:：]|【答】|解析[:：])/.test(l)){close();if(!stuView)h+=`<div class="ho-ans">${inlineMd(l)}</div>`;return;}
     if((m=l.match(/^>\s?(.*)$/))){close();h+=`<div class="ho-quote">${inlineMd(m[1])}</div>`;return;}
@@ -1336,7 +1357,9 @@ function mdHTML(x,text){
     if((m=l.match(/^(\d+)[.、．]\s*(.*)$/))){close();h+=`<div class="ho-q"><span class="ho-qn">${m[1]}.</span>${inlineMd(m[2])}</div>`;return;}
     close();h+=`<p${/[：:]$/.test(l)?' class="ho-lead"':''}>${inlineMd(l)}</p>`;
   });
-  flushTl();flushTly();close();return h;
+  flushTl();flushTly();close();
+  /* 圖和旁邊的前幾段包在一起，列印換頁時不拆開 */
+  return h.replace(/(?:<figure class="fig f[rl](?:(?!<\/figure>)[\s\S])*<\/figure>)+(?:<p[ >](?:(?!<\/p>)[\s\S])*<\/p>){1,3}/g,m=>`<div class="fig-wrap">${m}</div>`);
 }
 
 /* ---------- 目錄：依分類、分類內依成文時間 ---------- */
