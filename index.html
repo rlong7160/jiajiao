@@ -360,7 +360,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r38</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r39</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -526,7 +526,22 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 const opts=(arr,v,blank)=>(blank!==undefined?`<option value="">${blank}</option>`:"")+arr.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
 const textLabel=t=>t?`${t.title}${t.author?"（"+t.author+"）":""}`:"(已刪除的課文)";
 
-function render(){$("#mainWrap").classList.toggle("sched-on",tab==="schedule");renderFilters();renderList();renderEditor();}
+/* ---------- 每篇課文有自己的網址（#篇名），重新整理後留在原篇 ---------- */
+let urlPending=true; // 剛開啟時網址上的篇名還沒對到資料（例如資料夾還沒連上）
+function urlKey(x){const t=(x.title||"").trim();return t&&db.texts.filter(o=>(o.title||"").trim()===t).length===1?t:x.id;}
+function urlHash(){try{return decodeURIComponent(location.hash.slice(1));}catch{return "";}}
+function textFromURL(){const k=urlHash();return k?db.texts.find(x=>x.id===k)||db.texts.find(x=>(x.title||"").trim()===k):null;}
+function openFromURL(){const x=textFromURL();if(!x)return false;
+  tab="texts";LIB=!!x.lib;selId=x.id;urlPending=false;if((x.structure||"").trim())openColl.add(x.id);
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===navKey()));return true;}
+function syncURL(){
+  const x=tab==="texts"&&selId?db.texts.find(t=>t.id===selId):null;
+  if(!x&&tab==="texts"&&(selId||(urlPending&&location.hash)))return;
+  urlPending=false;const k=x?urlKey(x):"";
+  if(urlHash()!==k)try{history.pushState(null,"",k?"#"+encodeURIComponent(k):location.pathname+location.search);}catch(e){}
+}
+window.addEventListener("popstate",()=>{if(!openFromURL()){selId=null;urlPending=false;}render();$("#editor").scrollTop=0;});
+function render(){if(tab==="texts"&&(selId?!db.texts.some(t=>t.id===selId):urlPending))openFromURL();$("#mainWrap").classList.toggle("sched-on",tab==="schedule");renderFilters();renderList();renderEditor();}
 
 function renderFilters(){
   const f=$("#filters");
@@ -964,6 +979,7 @@ function lessonDialog(l,date,preset){
   draw();
 }
 function renderEditor(){
+  syncURL();
   const ed=$("#editor");
   if(tab==="schedule"){renderSchedule(ed);return;}
   const x=collection().find(i=>i.id===selId);
