@@ -163,7 +163,7 @@
   .book.is-v{width:max-content;max-width:100%}
   .kai{font-family:"BiauKai","DFKai-SB","標楷體","Kaiti TC","STKaiti",serif}
   .nm{color:#d22;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-weight:700;cursor:pointer}
-  .tr-p{margin:0 0 .9em}.tr-o{font-size:23px;line-height:1.9;color:#222}.tr-t{font-size:18px;line-height:1.8;color:#5a6b7b}.tr-p .nm{font-size:.65em;vertical-align:super;margin:0 1px}.is-h .tr-notes{columns:2 18em;column-gap:28px}.tr-notes .note-line{break-inside:avoid}.tr-notes{border-top:2px dotted #8fc0d8;margin-top:14px;padding-top:8px;font-size:16px;line-height:1.8;color:#222}
+  .tr-p{margin:0 0 .9em}.tr-o{font-size:23px;line-height:1.9;color:#222}.tr-t{font-size:18px;line-height:1.8;color:#5a6b7b}.tr-p .nm{font-size:.65em;vertical-align:super;margin:0 1px}.is-h .tr-notes{columns:2 18em;column-gap:28px}.tr-notes .note-line{break-inside:avoid}.tr-p .nm.rh,.tr-rh .note-line .n{color:#1a7f4b}.tr-h{margin-top:16px;font-weight:700;color:#1a7f4b;letter-spacing:3px;font-size:16px}.tr-notes{border-top:2px dotted #8fc0d8;margin-top:14px;padding-top:8px;font-size:16px;line-height:1.8;color:#222}
   .bk-mine{margin-top:18px;background:#f4f7fb;border:1px dashed #b9cde0;border-radius:6px;padding:10px 14px;white-space:pre-wrap;font-size:14px}
   .bk-empty{color:var(--muted);font-size:14px;padding:10px 0}
   .note-line{padding:3px 6px;border-radius:4px}
@@ -360,7 +360,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r29</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r30</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -993,6 +993,7 @@ function renderEditor(){
       ${field("original","原文",x.original,"full","textarea",'class="serif" rows="12"')}
       ${field("translation",`譯文（每行對應原文一句，依 。！？； 斷句；目前原文共 ${sentences(x.original).filter(o=>o.s).length} 句）`,x.translation||"","full","textarea",'rows="8"')}
       ${field("notes","註釋（每行一則「①詞語：解釋」，號碼自動標在譯文區的原文詞語上）",x.notes,"full","textarea",'rows="8"')}
+      ${field("rhetoric","修辭（每行一則「①原文詞句：【修辭名】說明」，照原文順序；號碼以另一色標在譯文區）",x.rhetoric||"","full","textarea",'rows="6"')}
       ${field("intro","題解與作者介紹",x.intro,"full","textarea",'rows="6"')}
       ${field("basics","基本知識（文體、時代背景、文學常識等；可用教材內容的格式）",x.basics||"","full","textarea",'rows="8"')}
       ${field("litHistory","文學史知識（文學流派、文體演變、在文學史上的地位等；可用教材內容的格式；補充框：用「[[補充]]」一行開頭、「[[/補充]]」一行結尾框起來；橫向時間軸：「[[時間軸]]」＋每行「年份｜標題｜副標｜說明」；依年數按比例的年表：「[[年表]]」＋「朝｜起年｜迄年｜年號｜皇帝」「事｜年份｜標題｜說明」，空一行結束）",x.litHistory||"","full","textarea",'rows="8"')}
@@ -1169,7 +1170,7 @@ $("#importFile").onchange=async e=>{
     let ch=false;AUTHOR_FIELDS.forEach(k=>{if(a[k]&&!String(ex[k]||"").trim()){ex[k]=String(a[k]);ch=true;}});if(ch){ex.updatedAt=Date.now();aFilled++;}});
   const key=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
   const have=new Set(db.texts.map(key));
-  const fields=["translation","basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing"];
+  const fields=["rhetoric","translation","basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing"];
   let added=0,tagged=0,replaced=0,skipped=[];const now=Date.now();
   list.forEach((t,i)=>{
     if(!t||!t.title)return;
@@ -1383,26 +1384,34 @@ function sentences(text){
   });
   return out;
 }
-/* 依注釋的「①詞語：解釋」把號碼標到原文詞語後（注釋照原文順序排列） */
-function markNotes(sents,notes){
+/* 依「①詞語：解釋」找出詞語在原文的位置，號碼標在詞語後（清單要照原文順序排） */
+function placeMarks(sents,list,cls){
   let si=0,pos=0;
-  String(notes||"").split(/\n+/).forEach(l=>{
+  String(list||"").split(/\n+/).forEach(l=>{
     const m=l.trim().match(/^([①-⑳㉑-㉟㊱-㊿])\s*([^：:]+)[：:]/);if(!m)return;
+    const w=m[2].trim();
     for(let i=si;i<sents.length;i++){
-      const o=sents[i],k=o.s?o.s.indexOf(m[2].trim(),i===si?pos:0):-1;if(k<0)continue;
-      const end=k+m[2].trim().length;o.s=o.s.slice(0,end)+m[1]+o.s.slice(end);si=i;pos=end+1;return;
+      const o=sents[i],k=o.s?o.s.indexOf(w,i===si?pos:0):-1;if(k<0)continue;
+      (o.marks=o.marks||[]).push({at:k+w.length,n:m[1],cls});si=i;pos=k+w.length;return;
     }
   });
-  return sents;
+}
+function markedHTML(o){
+  const num=t=>esc(t).replace(CIRCLED,'<span class="nm">$1</span>');
+  let h="",from=0;
+  (o.marks||[]).sort((a,b)=>a.at-b.at).forEach(m=>{h+=num(o.s.slice(from,m.at))+`<span class="nm${m.cls}">${m.n}</span>`;from=m.at;});
+  return h+num(o.s.slice(from));
 }
 function transHTML(x){
   const tr=String(x.translation||"").replace(CIRCLED,"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
-  const notes=(x.notes||"").trim();
-  if(!tr.length&&!notes)return "";
+  const notes=(x.notes||"").trim(), rh=(x.rhetoric||"").trim();
+  if(!tr.length&&!notes&&!rh)return "";
+  const sents=sentences(x.original);
+  placeMarks(sents,notes,"");placeMarks(sents,rh," rh");
   let i=0;
-  const h=markNotes(sentences(x.original),notes).map(o=>o.h?`<div class="p-h3">${esc(o.h)}</div>`:`<div class="tr-p"><div class="tr-o kai">${esc(o.s).replace(CIRCLED,'<span class="nm">$1</span>')}</div><div class="tr-t">${esc(tr[i++]||"")}</div></div>`).join("");
+  const h=sents.map(o=>o.h?`<div class="p-h3">${esc(o.h)}</div>`:`<div class="tr-p"><div class="tr-o kai">${markedHTML(o)}</div><div class="tr-t">${esc(tr[i++]||"")}</div></div>`).join("");
   const warn=!tr.length||i===tr.length?"":`<div class="muted">※ 原文 ${i} 句、譯文 ${tr.length} 行，數目不同，請在編輯畫面核對。</div>`;
-  return `<div class="tr-box">${h}${warn}${notes?`<div class="tr-notes">${notesHTML(notes)}</div>`:""}</div>`;
+  return `<div class="tr-box">${h}${warn}${notes?`<div class="tr-notes">${notesHTML(notes)}</div>`:""}${rh?`<div class="tr-h">修辭</div><div class="tr-notes tr-rh">${notesHTML(rh)}</div>`:""}</div>`;
 }
 function notesHTML(text){
   const lines=String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
@@ -1431,7 +1440,7 @@ function renderBook(x){
     if((x.basics||"").trim()) h+=`<div class="v-label">基本知識</div><div class="v-intro">${mdHTML(x,x.basics)}</div>`;
     if((x.litHistory||"").trim()) h+=`<div class="v-label">文學史知識</div><div class="v-intro">${mdHTML(x,x.litHistory)}</div>`;
     if(hasT) h+=`<div class="v-label">課文</div><div class="v-text">${paraHTML(x.original,"",x.zhuyin)}</div>`;
-    const vt=transHTML(x); if(vt) h+=`<div class="v-label">譯文與注釋</div><div class="v-intro">${vt}</div>`;
+    const vt=transHTML(x); if(vt) h+=`<div class="v-label">譯文與字辭</div><div class="v-intro">${vt}</div>`;
     if((x.pairing||"").trim()) h+=`<div class="v-label">對讀建議</div><div class="v-intro">${paraHTML(x.pairing)}</div>`;
     h+=`</div>`;
     if(!hasT) h+=empty;
@@ -1445,7 +1454,7 @@ function renderBook(x){
     h+=`<div class="hb-cols solo"><div><div class="hb-sec">課文</div>${hasT?`<div class="hb-text kai">${paraHTML(x.original,"",x.zhuyin)}</div>`:empty}</div>`;
     
     h+=`</div>`;
-    const ht=transHTML(x); if(ht) h+=`<div class="hb-sec">譯文與注釋</div><div class="hb-intro">${ht}</div>`;
+    const ht=transHTML(x); if(ht) h+=`<div class="hb-sec">譯文與字辭</div><div class="hb-intro">${ht}</div>`;
     if((x.pairing||"").trim()) h+=`<div class="hb-sec">對讀建議</div><div class="hb-intro">${paraHTML(x.pairing)}</div>`;
   }
   return h+memberOfHTML(x)+handoutHTML(x)+(stuView?"":mine)+`</div>`;
@@ -1511,11 +1520,11 @@ function renderCollection(x){
         h+=`<div class="c-item-h kai">${head}${open}</div>`;
         h+=`<div class="vb kai v-main">${it.tag?`<div class="v-label">章旨</div><div class="v-intro">${esc(it.tag)}</div>`:""}${hasT?`<div class="v-label">課文</div><div class="v-text">${paraHTML(t.original,"",t.zhuyin)}</div>`:""}</div>`;
         if(!hasT)h+=`<div class="bk-empty">這篇還沒有原文。</div>`;
-        if(th)h+=`<div class="hb-sec">譯文與注釋</div><div class="hb-intro">${th}</div>`;
+        if(th)h+=`<div class="hb-sec">譯文與字辭</div><div class="hb-intro">${th}</div>`;
       }else{
         h+=`<div class="c-item-h kai">${head}${open}</div>`;
         if(it.tag)h+=`<div class="c-zhi"><span>章旨</span>${esc(it.tag)}</div>`;
-        h+=`<div class="hb-cols solo"><div>${hasT?`<div class="hb-text kai">${paraHTML(t.original,"",t.zhuyin)}</div>`:`<div class="bk-empty">這篇還沒有原文。</div>`}</div></div>${th?`<div class="hb-sec">譯文與注釋</div><div class="hb-intro">${th}</div>`:""}`;
+        h+=`<div class="hb-cols solo"><div>${hasT?`<div class="hb-text kai">${paraHTML(t.original,"",t.zhuyin)}</div>`:`<div class="bk-empty">這篇還沒有原文。</div>`}</div></div>${th?`<div class="hb-sec">譯文與字辭</div><div class="hb-intro">${th}</div>`:""}`;
       }
       h+=`</div>`;
     });
@@ -1554,7 +1563,7 @@ function bindBook(root){
   book.querySelectorAll("[data-jump]").forEach(a=>a.onclick=e=>{e.preventDefault();const t=book.querySelector("#"+a.dataset.jump);if(t)t.scrollIntoView({behavior:"smooth",block:"start"});});
   book.querySelectorAll(".nm").forEach(s=>s.onclick=()=>{
     const scope=s.closest(".tr-box")||s.closest(".c-item")||book;
-    const t=scope.querySelector(`.note-line[data-n="${s.textContent}"]`); if(!t)return;
+    const t=scope.querySelector(`${s.classList.contains("rh")?".tr-rh":""} .note-line[data-n="${s.textContent}"]`.trim()); if(!t)return;
     book.querySelectorAll(".note-line.hit").forEach(e=>e.classList.remove("hit"));
     t.classList.add("hit"); t.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"});
   });
