@@ -163,7 +163,7 @@
   .book.is-v{width:max-content;max-width:100%}
   .kai{font-family:"BiauKai","DFKai-SB","標楷體","Kaiti TC","STKaiti",serif}
   .nm{color:#d22;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-weight:700;cursor:pointer}
-  .tr-p{margin:0 0 .9em}.tr-o{font-size:23px;line-height:1.9;color:#222}.tr-t{font-size:18px;line-height:1.8;color:#5a6b7b}.tr-p .nm{font-size:.65em;vertical-align:super;margin:0 1px}.is-h .tr-notes{columns:2 18em;column-gap:28px}.tr-notes .note-line{break-inside:avoid}.tr-p .nm.rh,.tr-rh .note-line .n{color:#1a7f4b}.tr-h{margin-top:16px;font-weight:700;color:#1a7f4b;letter-spacing:3px;font-size:16px}.tr-rh{writing-mode:horizontal-tb;margin-top:6px}.rh-table{width:100%;border-collapse:collapse;font-size:18px;line-height:1.8;color:#222;background:#fff}.rh-table th,.rh-table td{border:1px solid #555;padding:8px 10px;vertical-align:top;text-align:left}.rh-table th{width:4em;text-align:center;vertical-align:middle;font-size:19px;border-right:3px double #555}.rh-table .note-line{padding:2px 4px 2px 1.6em;text-indent:-1.3em}.tr-notes{border-top:2px dotted #8fc0d8;margin-top:14px;padding-top:8px;font-size:16px;line-height:1.8;color:#222}
+  .tr-p{margin:0 0 .9em}.tr-o{font-size:23px;line-height:1.9;color:#222}.tr-t{font-size:18px;line-height:1.8;color:#5a6b7b}.tr-p .nm{font-size:.65em;vertical-align:super;margin:0 1px}.is-h .tr-notes{columns:2 18em;column-gap:28px}.tr-notes .note-line{break-inside:avoid}.tr-p .nm.rh,.tr-rh .note-line .n{color:#1a7f4b}.tr-h{margin:16px 0 6px;font-weight:700;color:#2f6d9a;letter-spacing:3px;font-size:16px}.tr-rh{writing-mode:horizontal-tb;border-top:2px dotted #8fc0d8;padding-top:4px;font-size:16px;line-height:1.8;color:#222}.rh-row{display:grid;grid-template-columns:3.5em 1fr;gap:8px;padding:5px 0;border-bottom:1px solid #cfe0ef}.rh-row:last-child{border-bottom:none}.rh-row>b{color:#2f6d9a;padding:3px 0}.tr-notes{border-top:2px dotted #8fc0d8;margin-top:14px;padding-top:8px;font-size:16px;line-height:1.8;color:#222}
   .bk-mine{margin-top:18px;background:#f4f7fb;border:1px dashed #b9cde0;border-radius:6px;padding:10px 14px;white-space:pre-wrap;font-size:14px}
   .bk-empty{color:var(--muted);font-size:14px;padding:10px 0}
   .note-line{padding:3px 6px;border-radius:4px}
@@ -360,7 +360,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r32</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r33</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -993,7 +993,7 @@ function renderEditor(){
       ${field("original","原文",x.original,"full","textarea",'class="serif" rows="12"')}
       ${field("translation",`譯文（每行對應原文一句，依 。！？； 斷句；目前原文共 ${sentences(x.original).filter(o=>o.s).length} 句）`,x.translation||"","full","textarea",'rows="8"')}
       ${field("notes","註釋（每行一則「①詞語：解釋」，號碼自動標在譯文區的原文詞語上）",x.notes,"full","textarea",'rows="8"')}
-      ${field("rhetoric","修辭（每行一則「①原文詞句：【修辭名】例句（說明）」；號碼以另一色標在原文詞句後，下方依修辭分類成表",x.rhetoric||"","full","textarea",'rows="6"')}
+      ${field("rhetoric","修辭（每行一則「①原文詞句：【修辭名】例句（說明）」；號碼以另一色標在原文詞句後，下方依修辭分類列出",x.rhetoric||"","full","textarea",'rows="6"')}
       ${field("intro","題解與作者介紹",x.intro,"full","textarea",'rows="6"')}
       ${field("basics","基本知識（文體、時代背景、文學常識等；可用教材內容的格式）",x.basics||"","full","textarea",'rows="8"')}
       ${field("litHistory","文學史知識（文學流派、文體演變、在文學史上的地位等；可用教材內容的格式；補充框：用「[[補充]]」一行開頭、「[[/補充]]」一行結尾框起來；橫向時間軸：「[[時間軸]]」＋每行「年份｜標題｜副標｜說明」；依年數按比例的年表：「[[年表]]」＋「朝｜起年｜迄年｜年號｜皇帝」「事｜年份｜標題｜說明」，空一行結束）",x.litHistory||"","full","textarea",'rows="8"')}
@@ -1414,7 +1414,7 @@ function transHTML(x,noRh){
   const warn=!tr.length||i===tr.length?"":`<div class="muted">※ 原文 ${i} 句、譯文 ${tr.length} 行，數目不同，請在編輯畫面核對。</div>`;
   return `<div class="tr-box">${h}${warn}${notes?`<div class="tr-notes">${notesHTML(notes)}</div>`:""}${rh&&!noRh?`<div class="tr-h">修辭</div>${rhetoricHTML(rh)}`:""}</div>`;
 }
-/* 「①詞句：【修辭名】例句（說明）」→ 課本式表格，一個修辭一列 */
+/* 「①詞句：【修辭名】例句（說明）」→ 依修辭分類列舉實例，樣式同注釋 */
 function rhetoricHTML(text){
   const groups=new Map();
   String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean).forEach(l=>{
@@ -1422,7 +1422,7 @@ function rhetoricHTML(text){
     const k=m[2]||"其他";if(!groups.has(k))groups.set(k,[]);
     groups.get(k).push(`<div class="note-line" data-n="${m[1]}"><span class="n">${m[1]||"．"}</span>${esc(m[3])}</div>`);
   });
-  return `<div class="tr-rh"><table class="rh-table kai">${[...groups].map(([k,v])=>`<tr><th>${esc(k)}</th><td>${v.join("")}</td></tr>`).join("")}</table></div>`;
+  return `<div class="tr-rh">${[...groups].map(([k,v])=>`<div class="rh-row"><b>${esc(k)}</b><div>${v.join("")}</div></div>`).join("")}</div>`;
 }
 function notesHTML(text){
   const lines=String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
