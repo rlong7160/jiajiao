@@ -396,7 +396,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r54</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r55</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -657,7 +657,7 @@ function auPairsHTML(text){
   const close=()=>{if(pr){if(wrap&&++wrap>4)endWrap();}if(pr)h+=`<div class="tr-p au-pr">${pr.ex.length?`<div class="au-ex">${pr.ex.map(inlineMd).join("<br>")}</div>`:""}<div class="au-q"><span class="kai">${inlineMd(pr.q)}</span>${pr.src?`<span class="au-src">──${inlineMd(pr.src)}</span>`:""}</div></div>`;pr=null;};
   String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean).forEach(l=>{let m;
     if((m=l.match(IMG_RE))){close();endWrap();h+=`<div class="fig-wrap">`+imgHTML(m[1],m[2]);wrap=1;return;}
-    if((m=l.match(/^#{2,3}\s*(.+)$/))){close();endWrap();h+=`<div class="au-h">${inlineMd(m[1])}</div>`;return;}
+    if((m=l.match(/^#{2,3}\s*(.+)$/))){close();if(wrap>3)endWrap();h+=`<div class="au-h">${inlineMd(m[1])}</div>`;return;}
     if((m=l.match(/^>\s?(.*)$/))){close();const q=m[1],k=q.indexOf("「"),c=q.lastIndexOf("：",k<0?q.length:k);
       pr=k>0&&c>0?{src:q.slice(0,c),q:q.slice(c+1).trim(),ex:[]}:{src:"",q,ex:[]};return;}
     l=l.replace(/^[-・•]\s*/,"");if(pr)pr.ex.push(l);else{h+=`<p class="au-p${/^參考/.test(l)?" au-ref":""}">${inlineMd(l)}</p>`;if(wrap&&++wrap>3)endWrap();}
