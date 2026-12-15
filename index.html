@@ -396,7 +396,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r55</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r56</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -1682,7 +1682,7 @@ const GUIDE=new Map(`周鄭交質|「質」是什麼？交換人質為何能代�
 烏衣巷|「烏衣巷」是什麼地方？「懷古詩」是什麼？|朱雀橋、王謝兩家|中唐與六朝古都金陵|懷古詩|〈烏衣巷〉與〈黃鶴樓〉：今昔之感|斜舊尋|以燕子串連今昔、對偶、不直接議論
 詩經選一|《詩經》是什麼？「六義」是什麼？|十五國風、雅、頌與草木鳥獸名|西周到春秋的社會生活|《詩經》與中國詩歌的源頭|《詩經》與《楚辭》：地域、句式、手法|好思|重章疊詠、賦比興、四言節奏
 詩經選二|《詩經》的「風」「雅」「頌」有何不同？|〈七月〉的曆法農事、契與商族始祖傳說|西周到春秋的征戍、農事與祭祀|《詩經》與中國詩歌的源頭|國風、小雅、商頌：題材與語氣|言于如|重章疊詠、賦比興、鋪敘時序`.split("\n").map(l=>{const p=l.split("|");return [p[0],p.slice(1)];}));
-const SK_FIELDS=[["intro","題解"],["author","作者"],["basics","基本知識"],["litHistory","文學史知識"],["original","課文"],["zhuyin","注音"],["translation","譯文"],["notes","注釋"],["rhetoric","修辭"],["wordPoints","形音義要點"],["appreciation","鑑賞要點"]];
+const SK_FIELDS=[["author","作者"],["intro","題解"],["basics","基本知識"],["litHistory","文學史知識"],["original","課文"],["zhuyin","注音"],["translation","譯文"],["notes","注釋"],["rhetoric","修辭"],["wordPoints","形音義要點"],["appreciation","鑑賞要點"]];
 function skGuide(x){return GUIDE.get((x.title||"").trim())||["（這一課的關鍵詞或文體）是什麼？","讀懂課文需要的名物、制度、地理","時代背景","文體或流派的演變","（相關的流派、作者或作品）","","結構、敘述、修辭各一點"];}
 function skOn(x){return !x.lib&&!stuView&&readLayout!=="v";}
 function skParent(x){return db.texts.find(c=>c!==x&&(c.structure||"").trim()&&collMembers(c).some(o=>o.t===x));}
@@ -1834,8 +1834,8 @@ function renderBook0(x){
   let h=`<div class="book ${readLayout==="v"?"is-v":"is-h"}${x.lib?" is-lib":""}${stuView?" stu":""}">`;
   if(readLayout==="v"){
     h+=`<div class="vb kai v-main"><div class="v-title">${esc(x.title||"(未命名)")}</div><div class="v-meta">${esc([meta,sub].filter(Boolean).join("　"))}</div>`;
-    if(hasI) h+=`<div class="v-label">題解</div><div class="v-intro">${paraHTML(x.intro)}</div>`;
     h+=authorCardHTML(x,true);
+    if(hasI) h+=`<div class="v-label">題解</div><div class="v-intro">${paraHTML(x.intro)}</div>`;
     if((x.basics||"").trim()) h+=`<div class="v-label">基本知識</div><div class="v-intro">${mdHTML(x,x.basics)}</div>`;
     if((x.litHistory||"").trim()) h+=`<div class="v-label">文學史知識</div><div class="v-intro">${mdHTML(x,x.litHistory)}</div>`;
     if(hasT) h+=`<div class="v-label">課文</div><div class="v-text">${paraHTML(x.original,"",x.zhuyin)}</div>`;
@@ -1848,8 +1848,9 @@ function renderBook0(x){
     
   }else{
     h+=`<div class="hb-head"><div class="hb-title kai">${esc(x.title||"(未命名)")}</div><div class="hb-meta">${esc(meta)}${meta&&sub?"　｜　":""}${esc(sub)}</div>${tagsH}</div>`+skMap(x);
+    h+=authorCardHTML(x,false)+skAuthor(x);
     if(hasI) h+=`<div class="hb-sec">題解</div><div class="hb-intro">${paraHTML(x.intro)}</div>`;
-    h+=skBlock(x,"intro","題解")+authorCardHTML(x,false)+skAuthor(x)+skBlock(x,"basics","基本知識");
+    h+=skBlock(x,"intro","題解")+skBlock(x,"basics","基本知識");
     if((x.basics||"").trim()) h+=`<div class="hb-sec">基本知識</div><div class="hb-intro hb-basics">${mdHTML(x,x.basics)}</div>`;
     if((x.litHistory||"").trim()) h+=`<div class="hb-sec">文學史知識</div><div class="hb-intro hb-basics">${mdHTML(x,x.litHistory)}</div>`;
     h+=skBlock(x,"litHistory","文學史知識");
@@ -1910,8 +1911,9 @@ function renderCollection(x){
   let total=0;
   let h=`<div class="book coll ${V?"is-v":"is-h"}${stuView?" stu":""}">`;
   h+=`<div class="hb-head"><div class="hb-title kai">${esc(x.title||"(未命名)")}</div><div class="hb-meta">${esc(meta)}${meta&&sub?"　｜　":""}${esc(sub)}</div></div>`+skMap(x);
+  h+=authorCardHTML(x,false)+skAuthor(x);
   if((x.intro||"").trim()) h+=`<div class="hb-sec">題解</div><div class="hb-intro">${paraHTML(x.intro)}</div>`;
-  h+=skBlock(x,"intro","題解")+authorCardHTML(x,false)+skAuthor(x);
+  h+=skBlock(x,"intro","題解");
   [["basics","基本知識"],["litHistory","文學史知識"]].forEach(([k,l])=>{h+=(x[k]||"").trim()?`<div class="hb-sec">${l}</div><div class="hb-intro hb-basics">${mdHTML(x,x[k])}</div>`:skBlock(x,k,l);});
   // 結構總覽
   h+=`<div class="hb-sec">本課架構</div><div class="c-map">${secs.map((sec,si)=>`<div class="c-map-sec">${sec.title?`<div class="c-map-h"><a href="#" data-jump="sec${si}">${esc(sec.title)}</a>${sec.sub?`<span>${esc(sec.sub)}</span>`:""}</div>`:""}<ol start="${total+1}">${sec.items.map((it,ii)=>{total++;const t=findText(it.title,x);return `<li><a href="#" data-jump="it${si}_${ii}">〈${esc(it.title)}〉</a>${it.src?`<span class="c-src">${esc(it.src)}</span>`:""}${it.tag?`<span class="c-tag">${esc(it.tag)}</span>`:""}${t?"":`<span class="c-miss">課文庫找不到</span>`}</li>`;}).join("")}</ol></div>`).join("")}</div>`;
