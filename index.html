@@ -401,7 +401,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r57</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r58</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -1797,7 +1797,7 @@ function skAuthor(x){
   const a=findAuthor(x.author),miss=[];
   if(!a)miss.push(/佚名|^$/.test((x.author||"").trim())?"作者不詳：成書或流傳經過、編者、版本，寫在題解":"姓名、字號、生卒年、出生地（到「作者」分頁新增）");
   if(!a||!(a.free||"").trim())if(a)miss.push("文學地位與主張","師承與影響","作品風格","代表作品");
-  if(a&&!(a.events||"").trim())miss.push("生平大事記：出身、求學、仕途轉折、寫作本文前後、晚年（每筆寫標題、年份與年歲、說明）");
+  if(a&&!(a.events||"").trim()&&!(a.free||"").trim())miss.push("生平大事記：出身、求學、仕途轉折、寫作本文前後、晚年（每筆寫標題、年份與年歲、說明）");
   return `${a?"":`<div class="hb-sec sk-sec">作者</div>`}<div class="sk">${miss.map(s=>`<p>${TODO}${esc(s)}</p>`).join("")}<p>${skGo(a?"author":/佚名|^$/.test((x.author||"").trim())?"intro":"author","填寫")}</p></div>`;
 }
 function skMap(x){
