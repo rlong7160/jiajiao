@@ -266,8 +266,8 @@
   .ho-table td:first-child{font-weight:bold;background:#f4f7fb;min-width:5.5em}
   @media print{.ho-table{font-size:12px}.ho-table tr{break-inside:avoid}}
   .fig{margin:10px auto;text-align:center;max-width:440px}
-  .fig.fr,.fig.fl{max-width:270px;width:42%;margin:4px 0 8px}
-  .fig.fr{float:right;clear:right;margin-left:16px}.fig.fl{float:left;clear:left;margin-right:16px}
+  .fig.fr,.fig.fl{width:40%;min-width:240px;max-width:360px;margin:4px 0 8px}.fig figcaption{text-wrap:balance}.hb-sec{clear:both}
+  .fig.fr{float:right;clear:right;margin-left:16px}.fig.narrow{width:24%;min-width:150px;max-width:210px}.fig.fl{float:left;clear:left;margin-right:16px}
   .hb-basics,.handout,.hb-intro,.ho-tw{display:flow-root}
   @media(max-width:700px){.fig.fr,.fig.fl{float:none;margin:10px auto;width:auto}}
   .hb-basics .ho-h2{margin-top:6px}
@@ -369,7 +369,7 @@
     .ho-quote,.ho-ref{padding:2pt 7pt;margin:3pt 0}.ho-ref.kai{font-size:11pt}
     .ho-sup{margin:7pt 0;padding:15pt 8pt 4pt;border-width:1px;border-left-width:3px;border-radius:4px}.ho-sup-tag{font-size:8pt;padding:1pt 7pt;border-radius:3px 0 5px 0}
     .ho-table{font-size:9pt;line-height:1.4}.ho-table th,.ho-table td{padding:2.5pt 5pt}
-    .fig{max-width:75mm;margin:4pt auto}.fig.fr,.fig.fl{width:50mm;max-width:50mm;clear:none}.hb-intro{display:block}.fig-wrap{display:flow-root;break-inside:avoid}.tl-2,.hb-cols,.tr-box,.ho-tw,.hty-wrap{clear:both}.fig.fr{margin:2pt 0 4pt 5mm}.fig.fl{margin:2pt 5mm 4pt 0}.fig img{max-height:48mm}.fig figcaption{font-size:8pt;line-height:1.35;margin-top:1pt}
+    .fig{max-width:75mm;margin:4pt auto}.fig.fr,.fig.fl{width:40%;min-width:0;max-width:72mm;clear:none}.fig{max-width:110mm}.hb-intro{display:block}.fig-wrap{display:flow-root;break-inside:avoid}.tl-2,.hb-cols,.tr-box,.ho-tw,.hty-wrap{clear:both}.fig.fr{margin:2pt 0 4pt 5mm}.fig.fl{margin:2pt 5mm 4pt 0}.fig img{max-height:85mm}.fig.narrow{width:26%;max-width:44mm}.fig figcaption{font-size:8pt;line-height:1.35;margin-top:1pt}
     .hty-wrap{display:none}.hty-p{display:block;writing-mode:horizontal-tb;margin:4pt 0 6pt;padding:6px 10px;border:1px solid #dce3ec;border-radius:4px;background:#fff;font-size:10.5px;line-height:1.25;color:#333;break-inside:avoid;clear:both}
     .hty-vs{display:flex;align-items:flex-start}.hty-vs.up{align-items:flex-end}.hty-vs>div{flex:none;writing-mode:vertical-rl;white-space:nowrap;display:flex;flex-direction:column;justify-content:center}.hty-vs.up>div{text-align:end}.hty-vs i{font-style:normal;color:#666}
     .hty-ps{display:flex;height:14px}.hty-ps span{border-right:1px solid #fff;box-sizing:border-box}.hty-sv{display:block;width:100%;height:10px}
@@ -396,7 +396,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r52</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r53</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -651,16 +651,18 @@ function compilerOf(x,a){const bare=String(x.author||"").replace(/[（(][^）)]*
   return !a||!bare||authorNames(a).includes(bare)?"":bare.replace(/(編纂|編訂|整理|編輯|所編)$/,"");}
 /* 作者說明的「原文對照」：「> 《出處》：「原文」」一行，下面接白話說明，排法仿譯文區，但說明為主在上、原文較小在下 */
 function auPairsHTML(text){
-  let h="",pr=null;
-  const close=()=>{if(pr)h+=`<div class="tr-p au-pr">${pr.ex.length?`<div class="au-ex">${pr.ex.map(inlineMd).join("<br>")}</div>`:""}<div class="au-q"><span class="kai">${inlineMd(pr.q)}</span>${pr.src?`<span class="au-src">──${inlineMd(pr.src)}</span>`:""}</div></div>`;pr=null;};
+  let h="",pr=null,wrap=0;
+  /* 圖和後面幾組（最多 3 組）包在一起：列印換頁時圖不會和它說明的文字分開 */
+  const endWrap=()=>{if(wrap){h+=`</div>`;wrap=0;}};
+  const close=()=>{if(pr){if(wrap&&++wrap>4)endWrap();}if(pr)h+=`<div class="tr-p au-pr">${pr.ex.length?`<div class="au-ex">${pr.ex.map(inlineMd).join("<br>")}</div>`:""}<div class="au-q"><span class="kai">${inlineMd(pr.q)}</span>${pr.src?`<span class="au-src">──${inlineMd(pr.src)}</span>`:""}</div></div>`;pr=null;};
   String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean).forEach(l=>{let m;
-    if((m=l.match(IMG_RE))){close();h+=imgHTML(m[1],m[2]);return;}
-    if((m=l.match(/^#{2,3}\s*(.+)$/))){close();h+=`<div class="au-h">${inlineMd(m[1])}</div>`;return;}
+    if((m=l.match(IMG_RE))){close();endWrap();h+=`<div class="fig-wrap">`+imgHTML(m[1],m[2]);wrap=1;return;}
+    if((m=l.match(/^#{2,3}\s*(.+)$/))){close();endWrap();h+=`<div class="au-h">${inlineMd(m[1])}</div>`;return;}
     if((m=l.match(/^>\s?(.*)$/))){close();const q=m[1],k=q.indexOf("「"),c=q.lastIndexOf("：",k<0?q.length:k);
       pr=k>0&&c>0?{src:q.slice(0,c),q:q.slice(c+1).trim(),ex:[]}:{src:"",q,ex:[]};return;}
-    l=l.replace(/^[-・•]\s*/,"");if(pr)pr.ex.push(l);else h+=`<p class="au-p${/^參考/.test(l)?" au-ref":""}">${inlineMd(l)}</p>`;
+    l=l.replace(/^[-・•]\s*/,"");if(pr)pr.ex.push(l);else{h+=`<p class="au-p${/^參考/.test(l)?" au-ref":""}">${inlineMd(l)}</p>`;if(wrap&&++wrap>3)endWrap();}
   });
-  close();return h;
+  close();endWrap();return h;
 }
 function authorCardHTML(x,vertical){
   const a=findAuthor(x.author);if(!a)return "";
@@ -1443,8 +1445,10 @@ const CIRCLED=/([①-⑳㉑-㉟㊱-㊿])/g;
 /* 插圖：一行寫 ![圖說](教材檔案/檔名.png)，路徑相對於本程式所在的「家教」資料夾 */
 const IMG_RE=/^!\[([^\]]*)\]\(([^)]+)\)$/;
 function imgHTML(cap,src){
-  let side="";const fm=String(cap).match(/\|\s*(右|左|right|left)\s*$/i);
-  if(fm){side=/右|right/i.test(fm[1])?"fr":"fl";cap=cap.slice(0,fm.index);}
+  /* 插圖通例（1209-r53）：預設靠右、文字繞排；「|左」靠左；「|中」或「|全」置中獨立（只給很寬的圖） */
+  /* 「窄」：直長的圖（肖像等）用較窄的寬度，如「|右窄」「|左窄」 */
+  let side="fr";const fm=String(cap).match(/\|\s*(右|左|中|全|right|left|center|full)?\s*(窄)?\s*$/i);
+  if(fm&&(fm[1]||fm[2])){side=!fm[1]||/右|right/i.test(fm[1])?"fr":/左|left/i.test(fm[1])?"fl":"";if(fm[2]&&side)side+=" narrow";cap=cap.slice(0,fm.index);}
   const safe=/^(https?:|data:image\/)/i.test(src)||!/^[a-z]+:/i.test(src);
   if(!safe)return "";
   return `<figure class="fig ${side}"><a href="${esc(src)}" target="_blank" title="點一下看大圖"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy" onerror="this.closest('figure').classList.add('broken')"></a>${cap?`<figcaption>${esc(cap)}</figcaption>`:""}<div class="fig-miss">找不到圖檔：${esc(src)}（請確認圖檔放在「家教」資料夾裡）</div></figure>`;
