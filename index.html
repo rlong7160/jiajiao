@@ -396,7 +396,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r53</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r54</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -1474,12 +1474,12 @@ function paraHTML(text,cls,zhuyin){
 }
 /* 譯文：原文依 。！？； 斷句（引號跟著前句），譯文一行對一句 */
 function sentences(text){
-  const out=[];
-  String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean).forEach(p=>{
+  const out=[];let G=0,P=0;
+  String(text||"").split(/\n+/).map(t=>t.trim()).filter(Boolean).forEach(p=>{P++;
     if(IMG_RE.test(p))return;
     const hm=p.match(/^#{2,3}\s*(.+)$/);if(hm){out.push({h:hm[1]});return;}
     /* 短對話裡又引話（「…『…』…」50 字內）整段算一句 */
-    let buf=[];const flush=()=>{const j=buf.join("");(buf.length>1&&j.includes("『")&&j.length<=50?[j]:buf).forEach(t=>out.push({s:t.trim()}));buf=[];};
+    let buf=[];const flush=()=>{const j=buf.join("");G++;(buf.length>1&&j.includes("『")&&j.length<=50?[j]:buf).forEach(t=>out.push({s:t.trim(),g:G,p:P}));buf=[];};
     (p.match(/[^。！？；]*[。！？；]+[」』）]*|[^。！？；]+$/g)||[]).forEach(t=>{buf.push(t);const j=buf.join("");if(j.split("「").length<=j.split("」").length)flush();});
     flush();
   });
@@ -1504,6 +1504,22 @@ function markedHTML(o){
   (o.marks||[]).sort((a,b)=>a.at-b.at).forEach(m=>{h+=num(o.s.slice(from,m.at))+`<span class="nm${m.cls}">${m.n}</span>`;from=m.at;});
   return h+num(o.s.slice(from));
 }
+/* 顯示時合併（1209-r54）：①同一組引號內的句子（如「赤！爾何如？」）合成一列、譯文接在一起；
+   ②選集（有「### 1.」章標題的，如論語選）短句併列：同一段相鄰幾句合計不超過 20 字（列印兩欄也不會折行）就放同一列，最多 3 句 */
+const ROW_MAX=20;
+function mergeRows(sents,tr,short){
+  const rows=[];let i=0;
+  const add=(r,o,t)=>{const off=r.s.length;(o.marks||[]).forEach(m=>r.marks.push({...m,at:m.at+off}));r.s+=o.s;r.t.push(t);r.n++;};
+  const len=t=>[...t.replace(CIRCLED,"")].length;
+  sents.forEach(o=>{
+    if(o.h){rows.push(o);return;}
+    const t=tr[i++]||"",last=rows[rows.length-1];
+    if(last&&!last.h&&last.g===o.g){add(last,o,t);return;}
+    if(short&&last&&!last.h&&last.p===o.p&&last.n<3&&len(last.s+o.s)<=ROW_MAX){add(last,o,t);last.g=o.g;return;}
+    const r={s:"",marks:[],t:[],n:0,g:o.g,p:o.p};add(r,o,t);r.n=1;rows.push(r);
+  });
+  rows.used=i;return rows;
+}
 function transHTML(x,noRh){
   const tr=String(x.translation||"").replace(CIRCLED,"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
   const notes=(x.notes||"").trim(), rh=(x.rhetoric||"").trim(), wp=(x.wordPoints||"").trim();
@@ -1517,10 +1533,12 @@ function transHTML(x,noRh){
     sents.forEach(o=>{if(o.h){run();cur=chOf(o)||cur;seg=[];}else seg.push(o);});run();}
   else placeMarks(sents,notes,"");
   placeMarks(sents,rh," rh");
-  let i=0,h="";
+  let h="";
+  const rows=mergeRows(sents,tr,sents.some(o=>o.h&&chOf(o))),i=rows.used;
+  const rowHTML=r=>`<div class="tr-p"><div class="tr-o kai">${markedHTML(r)}</div><div class="tr-t">${esc(r.t.join(""))}</div></div>`;
   if(byCh.size){let cur=null,body="";const close=()=>{if(body)h+=`<div class="tr-s">${body}</div>`+(cur&&(byCh.get(cur)||"").trim()?`<div class="tr-notes tr-ch">${notesHTML(byCh.get(cur))}</div>`:"");body="";};
-    sents.forEach(o=>{if(o.h){close();const c=chOf(o);if(c)cur=c;h+=`<div class="p-h3">${esc(o.h)}</div>`;}else body+=`<div class="tr-p"><div class="tr-o kai">${markedHTML(o)}</div><div class="tr-t">${esc(tr[i++]||"")}</div></div>`;});close();}
-  else h=`<div class="tr-s">`+sents.map(o=>o.h?`<div class="p-h3">${esc(o.h)}</div>`:`<div class="tr-p"><div class="tr-o kai">${markedHTML(o)}</div><div class="tr-t">${esc(tr[i++]||"")}</div></div>`).join("")+`</div>`;
+    rows.forEach(o=>{if(o.h){close();const c=chOf(o);if(c)cur=c;h+=`<div class="p-h3">${esc(o.h)}</div>`;}else body+=rowHTML(o);});close();}
+  else h=`<div class="tr-s">`+rows.map(o=>o.h?`<div class="p-h3">${esc(o.h)}</div>`:rowHTML(o)).join("")+`</div>`;
   const endNotes=byCh.size?chNotes.trim():notes;
   const warn=!tr.length||i===tr.length?"":`<div class="muted">※ 原文 ${i} 句、譯文 ${tr.length} 行，數目不同，請在編輯畫面核對。</div>`;
   return `<div class="tr-box">${h}${warn}${endNotes?`<div class="tr-notes">${notesHTML(endNotes)}</div>`:""}${rh&&!noRh?`<div class="tr-h">修辭</div>${rhetoricHTML(rh)}`:""}${wp&&!noRh?`<div class="tr-h">形音義要點</div>${wordPointsHTML(wp)}`:""}</div>`;
