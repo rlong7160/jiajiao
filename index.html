@@ -396,7 +396,7 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r51</span></h1>
+  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r52</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -1245,7 +1245,7 @@ $("#importFile").onchange=async e=>{
   const key=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
   const have=new Set(db.texts.map(key));
   const fields=["refs","authorNote","appreciation","wordPoints","rhetoric","translation","basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing"];
-  let added=0,tagged=0,replaced=0,skipped=[];const now=Date.now();
+  let added=0,tagged=0,replaced=0,skipped=[];const now=Date.now(),touched=new Set(),prevTab=tab,prevSel=selId;
   list.forEach((t,i)=>{
     if(!t||!t.title)return;
     if(t.tagsOnly&&!have.has(key(t)))return;
@@ -1254,7 +1254,7 @@ $("#importFile").onchange=async e=>{
       const ex=db.texts.find(e=>key(e)===key(t));let ch=false;
       // structure:"" 明寫時可清空（合輯併成單篇）
       fields.forEach(k=>{if(t[k]!=null&&(String(t[k]).trim()||k==="structure")&&ex[k]!==String(t[k])){ex[k]=String(t[k]);ch=true;}});
-      if(ch){ex.updatedAt=now;replaced++;}else skipped.push(t.title);
+      if(ch){ex.updatedAt=now;replaced++;touched.add(ex.id);}else skipped.push(t.title);
       return;}
     if(have.has(key(t))){
       const ex=db.texts.find(e=>key(e)===key(t));
@@ -1263,13 +1263,16 @@ $("#importFile").onchange=async e=>{
       if(ex&&t.year&&!(ex.year||"").trim()){ex.year=String(t.year);ch=true;}
       if(ex&&t.category&&!(ex.category||"").trim()){ex.category=String(t.category);ch=true;}
       if(ex&&t.original&&!(ex.original||"").trim()){ex.original=String(t.original);if(t.intro)ex.intro=String(t.intro);ch=true;}
-      if(ch){ex.updatedAt=now;tagged++;return;}
+      if(ch){ex.updatedAt=now;tagged++;touched.add(ex.id);return;}
       skipped.push(t.title);return;}
     const x={id:uid(),updatedAt:now+i};fields.forEach(k=>x[k]=t[k]==null?"":String(t[k]));
-    db.texts.push(x);have.add(key(x));added++;
+    db.texts.push(x);have.add(key(x));added++;touched.add(x.id);
   });
   if(added||tagged||replaced||removed||aAdded||aFilled){await save();}
-  tab="texts";LIB=false;selId=null;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="texts"));render();
+  /* 匯入後不跳回目錄：只動到一篇就打開那篇；否則留在原本看的那篇 */
+  const keep=touched.size===1?[...touched][0]:(prevTab==="texts"&&prevSel&&db.texts.some(t=>t.id===prevSel)?prevSel:null);
+  if(keep)gotoTab("texts",keep);
+  else{tab="texts";LIB=false;selId=null;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="texts"));render();}
   alert("匯入完成：新增 "+added+" 篇"+(replaced?"；更新 "+replaced+" 篇":"")+(removed?"；刪除 "+removed+" 篇":"")+(aAdded||aFilled?"；作者新增 "+aAdded+" 位"+(aFilled?"、補資料 "+aFilled+" 位":""):"")+(tagged?"；補上標籤、分類或寫作年份 "+tagged+" 篇":"")+(skipped.length?"；已存在而略過 "+skipped.length+" 篇（"+skipped.slice(0,10).join("、")+(skipped.length>10?"…":"")+"）":"")+(dirHandle?"。已存進資料夾。":"。目前只存在瀏覽器裡，記得按「選擇『家教』資料夾」連結資料夾。"));
 };
 
