@@ -31,6 +31,13 @@
   header{display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
   header h1{font-family:"Noto Serif TC","PMingLiU",serif;font-size:20px;margin:0;color:var(--accent);letter-spacing:2px}
   nav{display:flex;gap:4px}
+  /* r61 最上層：國文備課／社會備課 切換 */
+  .subj-sw{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+  .subj-sw button{border:none;background:#fff;padding:5px 10px;font-size:14px;cursor:pointer;color:var(--muted);white-space:nowrap}
+  .subj-sw button+button{border-left:1px solid var(--line)}
+  .subj-sw button.on{background:var(--accent);color:#fff;font-weight:600}
+  header{gap:12px}header h1{white-space:nowrap}
+  body.subj-social{--accent:#2f7a5a;--accent-soft:#e3f1ea}
   nav button{background:none;border:none;padding:8px 14px;border-radius:6px;font-size:15px;cursor:pointer;color:var(--muted)}
   nav button.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
   .status{margin-left:auto;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
@@ -418,7 +425,8 @@
 </head>
 <body>
 <header>
-  <h1>國文備課系統<span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r60</span></h1>
+  <div class="subj-sw" id="subjSw" title="切換科目：兩邊的課文、作者、文本、學生、課表各自分開儲存"><button data-subj="chinese">國文備課</button><button data-subj="social">社會備課</button></div>
+  <h1><span id="sysName">國文備課系統</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r61</span></h1>
   <nav>
     <button data-tab="texts" class="active">課文庫</button>
     <button data-tab="authors">作者</button>
@@ -456,12 +464,16 @@
 (function(){const m=()=>document.getElementById("mainWrap"),b=()=>document.getElementById("sideToggle");
   function apply(off){m().classList.toggle("side-off",off);b().textContent=off?"▶ 選單":"◀ 收合";localStorage.setItem("jiajiao-side-off",off?"1":"0");}
   window.addEventListener("DOMContentLoaded",()=>{apply(localStorage.getItem("jiajiao-side-off")==="1"||(localStorage.getItem("jiajiao-side-off")===null&&window.innerWidth<1000));b().onclick=()=>apply(!m().classList.contains("side-off"));});})();
+/* r61：國文備課／社會備課 兩套資料分開存（資料檔、教材檔案資料夾、瀏覽器暫存都不同），功能相同 */
+const SUBJ=(()=>{let v=null;try{const q=new URLSearchParams(location.search).get("subj");if(q==="social"||q==="chinese"){v=q;localStorage.setItem("jiajiao-subject",q);}}catch(e){}
+  return (v||localStorage.getItem("jiajiao-subject"))==="social"?"social":"chinese";})();
+const SUBJ_NAME=SUBJ==="social"?"社會":"國文";
 const GRADES=["國一","國二","國三","高一","高二","高三"];
 const CATEGORIES=["辭賦","樂府詩","古體詩","近體詩","詞","曲","書信","奏議","史傳","史論","論說","寓言","小說"];
 const MAT_TYPES=["講義","學習單","考卷","補充閱讀","其他"];
-const DATA_FILE="家教資料.json";
-const FILE_DIR="教材檔案";
-const LS_KEY="jiajiao-data-backup";
+const DATA_FILE=SUBJ==="social"?"社會備課資料.json":"家教資料.json";
+const FILE_DIR=SUBJ==="social"?"社會教材檔案":"教材檔案";
+const LS_KEY=SUBJ==="social"?"jiajiao-social-data-backup":"jiajiao-data-backup";
 
 let db={version:1,students:[],texts:[],authors:[],materials:[],lessons:[]};
 /* 文本庫：和課文存在同一個 db.texts，以 lib:"reading" 區分；LIB=true 表示目前在文本庫 */
@@ -546,7 +558,7 @@ async function startup(){
     showBanner('要繼續使用「'+esc(saved.name)+'」資料夾裡的資料嗎？ <button class="btn primary" id="resumeBtn">繼續使用</button>');
     $("#resumeBtn").onclick=async()=>{if((await saved.requestPermission({mode:"readwrite"}))==="granted")await connect(saved);};
   }else{
-    showBanner("第一次使用：請按右上角「選擇『家教』資料夾」，資料會存成資料夾裡的「家教資料.json」。");
+    showBanner("第一次使用：請按右上角「選擇『家教』資料夾」，資料會存成資料夾裡的「"+DATA_FILE+"」。");
   }
   render();
 }
@@ -829,7 +841,7 @@ const HOLIDAYS={"2026-12-25":"行憲紀念日",
 /* 寒暑假只標開始與結束日（115 學年度，教育部校曆：寒假 2027/1/21–2/10、暑假 2027/7/1–8/29；各校以學校公告為準） */
 const BREAKS={"2027-01-21":"寒假開始","2027-02-10":"寒假結束","2027-07-01":"暑假開始","2027-08-29":"暑假結束"};
 let schedWeek=null,schedStu="",schedView="week";
-const SUBJECTS=["國文","作文","閱讀測驗","文言文","其他"];
+const SUBJECTS=SUBJ==="social"?["社會","歷史","地理","公民","其他"]:["國文","作文","閱讀測驗","文言文","其他"];
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function parseYmd(s){const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],+m[2]-1,+m[3]):null;}
 function mondayOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
@@ -845,7 +857,7 @@ function lessonCard(l){
   return `<div class="lc ${done?"done":""}" data-lid="${l.id}">
     <label class="lc-chk" title="標為已上／未上"><input type="checkbox" data-done="${l.id}" ${done?"checked":""}></label>
     <div class="lc-main">
-      <div class="lc-top"><span class="lc-time">${esc(l.time||"未定時間")}</span><b>${esc(stuName(l.studentId)||"(未選學生)")}</b><span class="lc-sub">${esc(l.subject||"國文")}</span>${done?'<span class="lc-st">已上</span>':""}</div>
+      <div class="lc-top"><span class="lc-time">${esc(l.time||"未定時間")}</span><b>${esc(stuName(l.studentId)||"(未選學生)")}</b><span class="lc-sub">${esc(l.subject||SUBJ_NAME)}</span>${done?'<span class="lc-st">已上</span>':""}</div>
       ${texts.length||mats.length?`<div class="lc-links">${texts.map(t=>`<span class="lc-tx"><a href="#" data-lt="${t.id}">📖 ${esc(t.title)}</a>${shortAuthor(t.author)?`<span class="lc-au">${esc(shortAuthor(t.author))}</span>`:""}${tagList(t.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("")}</span>`).join("")}${mats.map(m=>`<a href="#" data-lm="${m.id}">📄 ${esc(m.title||"(未命名)")}</a>`).join("")}</div>`:""}
       ${l.focus?`<div class="lc-focus">${esc(l.focus).replace(/\n/g,"<br>")}</div>`:""}
       ${l.note?`<div class="lc-note">課後：${esc(l.note).replace(/\n/g,"<br>")}</div>`:""}
@@ -897,7 +909,7 @@ function exportScheduleTxt(stuId,list,rangeLabel,fileTag){
     const lab=t=>"〈"+t.title+"〉"+(shortAuthor(t.author)?"（"+shortAuthor(t.author)+"）":"")+(tagList(t.tags).length?"［"+tagList(t.tags).join("、")+"］":"");
     const cls=texts.filter(t=>!t.lib).map(lab),rds=texts.filter(t=>t.lib).map(lab);
     const mats=(l.materialIds||[]).map(id=>(db.materials.find(m=>m.id===id)||{}).title).filter(Boolean);
-    L.push(`  ${l.time||"未定時間"}　${l.subject||"國文"}　${l.status==="done"?"［已上］":"［未上］"}`);
+    L.push(`  ${l.time||"未定時間"}　${l.subject||SUBJ_NAME}　${l.status==="done"?"［已上］":"［未上］"}`);
     if(cls.length)L.push("    課文："+cls.join("、"));
     if(rds.length)L.push("    閱讀文本："+rds.join("、"));
     if(mats.length)L.push("    教材："+mats.join("、"));
@@ -1017,7 +1029,7 @@ function textPicker(box,lib,chosen,onPick,ph,quiet){
 }
 function lessonDialog(l,date,preset){
   const isNew=!l;
-  const x=l?{...l,textIds:[...(l.textIds||[])],materialIds:[...(l.materialIds||[])]}:{id:uid(),date:date||ymd(new Date()),time:"",studentId:schedStu||(db.students[0]||{}).id||"",subject:"國文",textIds:[...((preset&&preset.textIds)||[])],materialIds:[],focus:"",status:"todo",note:"",updatedAt:Date.now()};
+  const x=l?{...l,textIds:[...(l.textIds||[])],materialIds:[...(l.materialIds||[])]}:{id:uid(),date:date||ymd(new Date()),time:"",studentId:schedStu||(db.students[0]||{}).id||"",subject:SUBJ_NAME,textIds:[...((preset&&preset.textIds)||[])],materialIds:[],focus:"",status:"todo",note:"",updatedAt:Date.now()};
   const ov=document.createElement("div");ov.className="ldlg-ov";document.body.appendChild(ov);
   const chipsOf=lib=>x.textIds.map(id=>{const t=db.texts.find(t=>t.id===id);return t&&!!t.lib===lib?`<span class="chip">${esc(t.title)}<button data-rt="${id}" title="移除">×</button></span>`:"";}).join("")||'<span class="muted">尚未選擇</span>';
   let ldFocus=null;
@@ -1159,7 +1171,7 @@ function renderEditor(){
     $("#linkSel").onchange=e=>{if(!e.target.value)return;(x.textIds=x.textIds||[]).push(e.target.value);x.updatedAt=Date.now();save();renderList();renderEditor();};
     ed.querySelectorAll("[data-unlink]").forEach(b=>b.onclick=e=>{e.preventDefault();x.textIds=x.textIds.filter(id=>id!==b.dataset.unlink);save();renderList();renderEditor();});
     ed.querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault();openAttachment(a.dataset.open);});
-    ed.querySelectorAll("[data-rmfile]").forEach(b=>b.onclick=e=>{e.preventDefault();if(!confirm("移除這個附件的連結？（檔案仍會留在「教材檔案」資料夾）"))return;x.files=x.files.filter(n=>n!==b.dataset.rmfile);save();renderList();renderEditor();});
+    ed.querySelectorAll("[data-rmfile]").forEach(b=>b.onclick=e=>{e.preventDefault();if(!confirm("移除這個附件的連結？（檔案仍會留在「"+FILE_DIR+"」資料夾）"))return;x.files=x.files.filter(n=>n!==b.dataset.rmfile);save();renderList();renderEditor();});
     const fi=$("#fileIn");
     if(fi)fi.onchange=async()=>{
       for(const f of fi.files){try{const n=await saveAttachment(f);(x.files=x.files||[]).push(n);}catch(e){alert("上傳失敗："+e.message);}}
@@ -1171,8 +1183,8 @@ function renderEditor(){
 /* ---------- 匯出全部資料／匯入（合併） ---------- */
 $("#exportBtn").onclick=()=>{
   const d=new Date(),p=n=>String(n).padStart(2,"0");
-  const out={type:"jiajiao-all",exportedAt:d.toISOString(),...db};
-  downloadFile("家教資料_全部_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+".json",JSON.stringify(out,null,1),"application/json");
+  const out={type:"jiajiao-all",subject:SUBJ,exportedAt:d.toISOString(),...db};
+  downloadFile((SUBJ==="social"?"社會備課資料_全部_":"家教資料_全部_")+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+".json",JSON.stringify(out,null,1),"application/json");
 };
 /* 是不是「全部資料」檔：新版有 type 標記；舊版備份檔有學生或課表，或課文帶 id */
 function isFullData(d){
@@ -1246,6 +1258,9 @@ $("#importBtn").onclick=()=>{$("#importFile").value="";$("#importFile").click();
 $("#importFile").onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   let data;try{data=JSON.parse(await f.text());}catch(err){alert("讀不懂這個檔案："+err.message);return;}
+  /* r61：國文／社會資料分開；舊檔沒有標科目，一律當國文 */
+  const fsub=(data&&!Array.isArray(data)&&(data.subject==="social"||data.subject==="chinese"))?data.subject:"chinese";
+  if(fsub!==SUBJ&&!confirm("這個檔案「"+f.name+"」看起來是"+(fsub==="social"?"社會":"國文")+"備課的資料，目前在「"+SUBJ_NAME+"備課」。\n\n確定要匯入到"+SUBJ_NAME+"備課嗎？（要匯入到另一邊，請先按左上角切換）"))return;
   if(isFullData(data)){await mergeAll(data,f.name);return;}
   const list=Array.isArray(data)?data:(data.texts||[]);
   const alist=Array.isArray(data)?[]:(data.authors||[]);
@@ -1447,7 +1462,7 @@ function renderTOC(){
   const tagsH=t=>tagList(t.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("");
   const row=(t,n,child)=>{const ys=yearShort(t.year);
     return `<div class="toc-row ${child?"child":""}"><span class="toc-n">${n}</span><a href="#" data-open-text="${t.id}">${(t.structure||"").trim()?"📚 ":""}${esc(t.title||"(未命名)")}${(t.handout||"").trim()?" 📝":""}</a><span class="toc-m">${esc([t.author&&t.author.replace(/[（(][^）)]*[）)]/g,""),t.era].filter(Boolean).join("・"))}${ys?"　"+esc(ys):""}</span>${tagsH(t)}</div>`;};
-  let h=`<div class="toc"><div class="toc-head"><h2 class="kai">${LIB?"文本庫目錄":"國文課文目錄"}</h2><button class="btn" id="tocPrint">列印</button></div><p class="muted" style="margin:0 0 10px;font-size:13px">依分類排列，分類內依成文時間（沒有寫作年份的，以作者生年或朝代推估）。點篇名打開課文。</p>`;
+  let h=`<div class="toc"><div class="toc-head"><h2 class="kai">${LIB?"文本庫目錄":SUBJ_NAME+"課文目錄"}</h2><button class="btn" id="tocPrint">列印</button></div><p class="muted" style="margin:0 0 10px;font-size:13px">依分類排列，分類內依成文時間（沒有寫作年份的，以作者生年或朝代推估）。點篇名打開課文。</p>`;
   let gi=0;
   order.forEach(g=>{const list=groups[g];if(!list||!list.length)return;
     list.sort((a,b)=>writeYear(a)-writeYear(b)||(db.texts.indexOf(a)-db.texts.indexOf(b)));
@@ -2008,6 +2023,14 @@ function bindBook(root){
   });
 }
 
+/* r61：科目切換（切換前先存檔，再重新載入另一套資料） */
+(function(){document.body.classList.toggle("subj-social",SUBJ==="social");
+  $("#sysName").textContent=SUBJ_NAME+"備課系統";document.title=SUBJ_NAME+"備課系統";
+  document.querySelectorAll("#subjSw button").forEach(b=>{b.classList.toggle("on",b.dataset.subj===SUBJ);
+    b.onclick=async()=>{if(b.dataset.subj===SUBJ)return;
+      try{if(dirHandle)await save();else localStorage.setItem(LS_KEY,JSON.stringify(db));}catch(e){}
+      localStorage.setItem("jiajiao-subject",b.dataset.subj);
+      location.href=location.pathname;};});})();
 startup();
 </script>
 </body>
