@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>國文備課系統</title>
+<title>家教備課系統</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="國文備課">
+<meta name="apple-mobile-web-app-title" content="家教備課">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#2f5d8a">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -31,12 +31,15 @@
   header{display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
   header h1{font-family:"Noto Serif TC","PMingLiU",serif;font-size:20px;margin:0;color:var(--accent);letter-spacing:2px}
   nav{display:flex;gap:4px}
-  /* r61 最上層：國文備課／社會備課 切換 */
-  .subj-sw{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
-  .subj-sw button{border:none;background:#fff;padding:5px 10px;font-size:14px;cursor:pointer;color:var(--muted);white-space:nowrap}
-  .subj-sw button+button{border-left:1px solid var(--line)}
-  .subj-sw button.on{background:var(--accent);color:#fff;font-weight:600}
+  /* r62 最上層：國文備課｜社會備課｜學生｜課表（學生、課表兩科共用） */
   header{gap:12px}header h1{white-space:nowrap}
+  .top-sw{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+  .top-sw button{border:none;background:#fff;padding:6px 12px;font-size:14.5px;cursor:pointer;color:var(--muted);white-space:nowrap}
+  .top-sw button+button{border-left:1px solid var(--line)}
+  .top-sw button.sep{border-left:2px solid #c3ceda}
+  .top-sw button.on{background:var(--accent);color:#fff;font-weight:600}
+  nav.sub-off{display:none}
+  nav button.s-hide{display:none}
   body.subj-social{--accent:#2f7a5a;--accent-soft:#e3f1ea}
   nav button{background:none;border:none;padding:8px 14px;border-radius:6px;font-size:15px;cursor:pointer;color:var(--muted)}
   nav button.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
@@ -425,14 +428,13 @@
 </head>
 <body>
 <header>
-  <div class="subj-sw" id="subjSw" title="切換科目：兩邊的課文、作者、文本、學生、課表各自分開儲存"><button data-subj="chinese">國文備課</button><button data-subj="social">社會備課</button></div>
-  <h1><span id="sysName">國文備課系統</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r61</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r62</span></h1>
+  <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
-    <button data-tab="texts" class="active">課文庫</button>
-    <button data-tab="authors">作者</button>
-    <button data-tab="readings">文本庫</button>
-    <button data-tab="students">學生</button>
-    <button data-tab="schedule">課表</button>
+    <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
+    <button data-tab="authors" data-s="chinese">作者</button>
+    <button data-tab="readings" data-s="chinese">文本庫</button>
+    <button data-tab="social" data-s="social">教材庫</button>
   </nav>
   <div class="status"><span class="dot" id="dot"></span><span id="statusText">尚未連結資料夾</span>
     <button class="btn" id="connectBtn">選擇「家教」資料夾</button>
@@ -464,22 +466,22 @@
 (function(){const m=()=>document.getElementById("mainWrap"),b=()=>document.getElementById("sideToggle");
   function apply(off){m().classList.toggle("side-off",off);b().textContent=off?"▶ 選單":"◀ 收合";localStorage.setItem("jiajiao-side-off",off?"1":"0");}
   window.addEventListener("DOMContentLoaded",()=>{apply(localStorage.getItem("jiajiao-side-off")==="1"||(localStorage.getItem("jiajiao-side-off")===null&&window.innerWidth<1000));b().onclick=()=>apply(!m().classList.contains("side-off"));});})();
-/* r61：國文備課／社會備課 兩套資料分開存（資料檔、教材檔案資料夾、瀏覽器暫存都不同），功能相同 */
-const SUBJ=(()=>{let v=null;try{const q=new URLSearchParams(location.search).get("subj");if(q==="social"||q==="chinese"){v=q;localStorage.setItem("jiajiao-subject",q);}}catch(e){}
-  return (v||localStorage.getItem("jiajiao-subject"))==="social"?"social":"chinese";})();
-const SUBJ_NAME=SUBJ==="social"?"社會":"國文";
 const GRADES=["國一","國二","國三","高一","高二","高三"];
 const CATEGORIES=["辭賦","樂府詩","古體詩","近體詩","詞","曲","書信","奏議","史傳","史論","論說","寓言","小說"];
 const MAT_TYPES=["講義","學習單","考卷","補充閱讀","其他"];
-const DATA_FILE=SUBJ==="social"?"社會備課資料.json":"家教資料.json";
-const FILE_DIR=SUBJ==="social"?"社會教材檔案":"教材檔案";
-const LS_KEY=SUBJ==="social"?"jiajiao-social-data-backup":"jiajiao-data-backup";
+const DATA_FILE="家教資料.json";
+const FILE_DIR="教材檔案";
+const LS_KEY="jiajiao-data-backup";
 
 let db={version:1,students:[],texts:[],authors:[],materials:[],lessons:[]};
-/* 文本庫：和課文存在同一個 db.texts，以 lib:"reading" 區分；LIB=true 表示目前在文本庫 */
-let LIB=false;
-const inLib=t=>!!(t&&t.lib)===LIB;
-const navKey=()=>tab==="texts"&&LIB?"readings":tab;
+/* 文本庫、社會教材庫：和國文課文存在同一個 db.texts，以 lib 區分（"reading"＝文本、"social"＝社會教材、空白＝國文課文）
+   LIB：目前所在的庫（""、"reading"、"social"）。r62 起兩科共用同一份資料，學生、課表共用 */
+let LIB="";
+const libOf=t=>!t||!t.lib?"":t.lib==="social"?"social":"reading";
+const inLib=t=>libOf(t)===LIB;
+const navKey=()=>tab==="texts"&&LIB?(LIB==="social"?"social":"readings"):tab;
+let SUBJ="chinese";
+const subjName=()=>SUBJ==="social"?"社會":"國文";
 let dirHandle=null;
 let textMode="read";
 let evEdit=false;
@@ -515,12 +517,27 @@ async function connect(handle){
   await kvSet("dir",dirHandle);
   $("#connectBtn").classList.add("hidden");$("#banner").classList.add("hidden");
   setStatus(true,"已連結：「"+dirHandle.name+"」資料夾，自動存檔");
+  await migrateR61(true);
   render();
 }
+/* r62：r61 曾把社會備課另存一份（瀏覽器 jiajiao-social-data-backup、資料夾 社會備課資料.json），併回主資料 */
+function absorbSocial(o){if(!o)return 0;let n=0;const del=db.deleted||{};
+  (o.texts||[]).forEach(t=>{if(!t||!t.id||del[t.id]||db.texts.some(x=>x.id===t.id))return;db.texts.push({...t,lib:"social"});n++;});
+  (o.students||[]).forEach(s=>{if(!s||!s.id||del[s.id]||db.students.some(x=>x.id===s.id||((x.name||"").trim()&&(x.name||"").trim()===(s.name||"").trim())))return;db.students.push(s);n++;});
+  (o.lessons||[]).forEach(l=>{if(!l||!l.id||del[l.id]||db.lessons.some(x=>x.id===l.id))return;db.lessons.push(l);n++;});
+  (o.authors||[]).forEach(a=>{if(!a||!a.id||del[a.id]||db.authors.some(x=>x.id===a.id||(x.name||"").trim()===(a.name||"").trim()))return;db.authors.push(a);n++;});
+  return n;}
+async function migrateR61(final){let n=0;
+  try{const b=localStorage.getItem("jiajiao-social-data-backup");if(b){n+=absorbSocial(JSON.parse(b));if(final)localStorage.removeItem("jiajiao-social-data-backup");}}catch(e){}
+  if(dirHandle){try{const fh=await dirHandle.getFileHandle("社會備課資料.json",{create:false});const txt=await (await fh.getFile()).text();
+    n+=absorbSocial(JSON.parse(txt));
+    const bk=await dirHandle.getFileHandle("社會備課資料_r61已併入.json",{create:true});const w=await bk.createWritable();await w.write(txt);await w.close();
+    try{await dirHandle.removeEntry("社會備課資料.json");}catch(e){}}catch(e){}}
+  if(n)await save();return n;}
 function normalize(d){return {version:1,students:d.students||[],texts:d.texts||[],authors:d.authors||[],materials:d.materials||[],lessons:d.lessons||[],deleted:(d.deleted&&typeof d.deleted==="object"&&!Array.isArray(d.deleted))?d.deleted:{}};}
 /* 刪除紀錄：合併其他裝置的資料時，已刪除的項目不會再被加回來 */
 const ITEM_KEY={
-  texts:t=>(t.title||"").trim()?"t|"+(t.title||"").trim()+"|"+(t.author||"").trim()+"|"+(t.lib?"r":""):null,
+  texts:t=>(t.title||"").trim()?"t|"+(t.title||"").trim()+"|"+(t.author||"").trim()+"|"+({reading:"r",social:"s"}[libOf(t)]||""):null,
   authors:a=>(a.name||"").trim()?"a|"+(a.name||"").trim():null,
   students:s=>(s.name||"").trim()?"s|"+(s.name||"").trim():null,
   materials:m=>null,lessons:l=>null};
@@ -549,16 +566,18 @@ async function startup(){
     try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
     $("#connectBtn").classList.add("hidden");
     const b=localStorage.getItem(LS_KEY);if(b)db=normalize(JSON.parse(b));
+    await migrateR61(true);
     setStatus(false,"暫存在瀏覽器");render();return;
   }
   const b=localStorage.getItem(LS_KEY);if(b){try{db=normalize(JSON.parse(b));}catch{}}
+  await migrateR61(false);
   const saved=await kvGet("dir").catch(()=>null);
   if(saved){
     if((await saved.queryPermission({mode:"readwrite"}))==="granted"){await connect(saved);return;}
     showBanner('要繼續使用「'+esc(saved.name)+'」資料夾裡的資料嗎？ <button class="btn primary" id="resumeBtn">繼續使用</button>');
     $("#resumeBtn").onclick=async()=>{if((await saved.requestPermission({mode:"readwrite"}))==="granted")await connect(saved);};
   }else{
-    showBanner("第一次使用：請按右上角「選擇『家教』資料夾」，資料會存成資料夾裡的「"+DATA_FILE+"」。");
+    showBanner("第一次使用：請按右上角「選擇『家教』資料夾」，資料會存成資料夾裡的「家教資料.json」。");
   }
   render();
 }
@@ -590,7 +609,7 @@ async function openAttachment(name){
 /* ---------- 畫面 ---------- */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
-  LIB=b.dataset.tab==="readings";tab=LIB?"texts":b.dataset.tab;selId=null;filter={q:"",grade:"",type:"",tag:"",cat:"",sort:filter&&filter.sort||"era"};render();
+  LIB={readings:"reading",social:"social"}[b.dataset.tab]||"";tab=LIB||b.dataset.tab==="texts"?"texts":b.dataset.tab;selId=null;filter={q:"",grade:"",type:"",tag:"",cat:"",sort:filter&&filter.sort||"era"};render();
 });
 
 const opts=(arr,v,blank)=>(blank!==undefined?`<option value="">${blank}</option>`:"")+arr.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
@@ -602,7 +621,7 @@ function urlKey(x){const t=(x.title||"").trim();return t&&db.texts.filter(o=>(o.
 function urlHash(){try{return decodeURIComponent(location.hash.slice(1));}catch{return "";}}
 function textFromURL(){const k=urlHash();return k?db.texts.find(x=>x.id===k)||db.texts.find(x=>(x.title||"").trim()===k):null;}
 function openFromURL(){const x=textFromURL();if(!x)return false;
-  tab="texts";LIB=!!x.lib;selId=x.id;urlPending=false;if((x.structure||"").trim())openColl.add(x.id);
+  tab="texts";LIB=libOf(x);selId=x.id;urlPending=false;if((x.structure||"").trim())openColl.add(x.id);
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===navKey()));return true;}
 function syncURL(){
   const x=tab==="texts"&&selId?db.texts.find(t=>t.id===selId):null;
@@ -615,12 +634,12 @@ let printV=false;
 window.addEventListener("beforeprint",()=>{if(tab==="texts"&&selId&&textMode==="read"&&readLayout==="v"){printV=true;readLayout="h";renderEditor();}});
 window.addEventListener("afterprint",()=>{if(printV){printV=false;readLayout="v";renderEditor();}});
 window.addEventListener("popstate",()=>{if(!openFromURL()){selId=null;urlPending=false;}render();$("#editor").scrollTop=0;});
-function render(){if(tab==="texts"&&(selId?!db.texts.some(t=>t.id===selId):urlPending))openFromURL();$("#mainWrap").classList.toggle("sched-on",tab==="schedule");renderFilters();renderList();renderEditor();}
+function render(){syncTop();if(tab==="texts"&&(selId?!db.texts.some(t=>t.id===selId):urlPending))openFromURL();$("#mainWrap").classList.toggle("sched-on",tab==="schedule");renderFilters();renderList();renderEditor();}
 
 function renderFilters(){
   const f=$("#filters");
   if(tab==="schedule"){f.innerHTML="";return;}
-  const addLabel={texts:LIB?"＋ 新增文本":"＋ 新增課文",authors:"＋ 新增作者",materials:"＋ 新增教材",students:"＋ 新增學生"}[tab];
+  const addLabel={texts:LIB==="reading"?"＋ 新增文本":LIB==="social"?"＋ 新增教材":"＋ 新增課文",authors:"＋ 新增作者",materials:"＋ 新增教材",students:"＋ 新增學生"}[tab];
   f.innerHTML=`<input id="q" placeholder="搜尋…" value="${esc(filter.q)}">
     <div class="row">${tab==="texts"||tab==="materials"?`<select id="fg">${opts(GRADES,filter.grade,"全部年級")}</select>`:""}
     ${tab==="materials"?`<select id="ft">${opts(MAT_TYPES,filter.type,"全部類型")}</select>`:""}
@@ -705,7 +724,7 @@ function authorCardHTML(x,vertical){
   const tl=timelineHTML(a.events,true);
   return `<div class="hb-sec">作者</div><div class="hb-intro au-card">${by?`<div class="au-by">${esc(by)}</div>${(x.authorNote||"").trim()?`<div class="au-note">${paraHTML(x.authorNote)}</div>`:""}`:""}<div class="au-top">${authorHead(a)}<a href="#" data-open-author="${a.id}">作者資料 ›</a></div>${free?`<div class="au-free">${/^>/m.test(free)?auPairsHTML(free):mdHTML(x,free)}</div>`:""}${tl?`<div class="au-evh">生平大事記</div>${tl}`:""}</div>`;
 }
-function gotoTab(t,id){tab=t;selId=id;if(t==="texts")LIB=!!(db.texts.find(x=>x.id===id)||{}).lib;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===navKey()));render();$("#editor").scrollTop=0;}
+function gotoTab(t,id){tab=t;selId=id;if(t==="texts")LIB=libOf(db.texts.find(x=>x.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===navKey()));render();$("#editor").scrollTop=0;}
 
 function collection(){return {texts:db.texts,authors:db.authors,materials:db.materials,students:db.students}[tab];}
 
@@ -730,7 +749,7 @@ function textsByEra(list){
 }
 function eraTitle(t){const e=(t.era||"").trim();return (e?"〔"+e+"〕":"")+t.title+((t.structure||"").trim()?"（合輯）":"")+(tagList(t.tags).length?"　["+tagList(t.tags).join("、")+"]":"");}
 function tagList(v){return String(v||"").split(/[,，、]/).map(t=>t.trim()).filter(Boolean);}
-function allTextTags(lib=false){const set=new Set();db.texts.filter(t=>!!t.lib===lib).forEach(t=>tagList(t.tags).forEach(g=>set.add(g)));return [...set];}
+function allTextTags(lib=""){const set=new Set();db.texts.filter(t=>libOf(t)===lib).forEach(t=>tagList(t.tags).forEach(g=>set.add(g)));return [...set];}
 function renderList(){
   const el=$("#items");
   if(tab==="schedule"){el.innerHTML="";return;}
@@ -800,7 +819,7 @@ function renderTextTree(el,list){
       }
     }else if(inList.has(x.id))rows.push(textItemHTML(x,false));
   });
-  if(!rows.length){el.innerHTML=`<div class="empty">${db.texts.some(inLib)?"找不到符合的項目":LIB?"還沒有文本。按「＋ 新增文本」貼上看到的文章，或用「匯入」匯入。":"還沒有資料，按上面的按鈕新增"}</div>`;return;}
+  if(!rows.length){el.innerHTML=`<div class="empty">${db.texts.some(inLib)?"找不到符合的項目":LIB==="social"?"還沒有社會教材。按「＋ 新增教材」新增，或用「匯入」匯入。":LIB?"還沒有文本。按「＋ 新增文本」貼上看到的文章，或用「匯入」匯入。":"還沒有資料，按上面的按鈕新增"}</div>`;return;}
   el.innerHTML=rows.join("");
   el.querySelectorAll(".item").forEach(d=>d.onclick=e=>{
     const tg=e.target.closest("[data-tog]");
@@ -819,7 +838,8 @@ function addNew(){
   else if(tab==="authors")x=blankAuthor("");
   else if(tab==="materials")x={id:uid(),title:"",type:filter.type||"講義",grade:filter.grade||"",content:"",files:[],textIds:[],tags:"",updatedAt:now};
   else x={id:uid(),name:"",grade:"",edition:"",note:"",updatedAt:now};
-  if(tab==="texts"&&LIB){x.lib="reading";x.source="";}
+  if(tab==="texts"&&LIB==="reading"){x.lib="reading";x.source="";}
+  if(tab==="texts"&&LIB==="social")x.lib="social";
   collection().push(x);selId=x.id;save();renderList();renderEditor();
   setTimeout(()=>$("#editor [data-k]")?.focus(),0);
 }
@@ -841,7 +861,7 @@ const HOLIDAYS={"2026-12-25":"行憲紀念日",
 /* 寒暑假只標開始與結束日（115 學年度，教育部校曆：寒假 2027/1/21–2/10、暑假 2027/7/1–8/29；各校以學校公告為準） */
 const BREAKS={"2027-01-21":"寒假開始","2027-02-10":"寒假結束","2027-07-01":"暑假開始","2027-08-29":"暑假結束"};
 let schedWeek=null,schedStu="",schedView="week";
-const SUBJECTS=SUBJ==="social"?["社會","歷史","地理","公民","其他"]:["國文","作文","閱讀測驗","文言文","其他"];
+const SUBJECTS=["國文","作文","閱讀測驗","文言文","社會","歷史","地理","公民","其他"];
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function parseYmd(s){const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],+m[2]-1,+m[3]):null;}
 function mondayOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
@@ -857,7 +877,7 @@ function lessonCard(l){
   return `<div class="lc ${done?"done":""}" data-lid="${l.id}">
     <label class="lc-chk" title="標為已上／未上"><input type="checkbox" data-done="${l.id}" ${done?"checked":""}></label>
     <div class="lc-main">
-      <div class="lc-top"><span class="lc-time">${esc(l.time||"未定時間")}</span><b>${esc(stuName(l.studentId)||"(未選學生)")}</b><span class="lc-sub">${esc(l.subject||SUBJ_NAME)}</span>${done?'<span class="lc-st">已上</span>':""}</div>
+      <div class="lc-top"><span class="lc-time">${esc(l.time||"未定時間")}</span><b>${esc(stuName(l.studentId)||"(未選學生)")}</b><span class="lc-sub">${esc(l.subject||"國文")}</span>${done?'<span class="lc-st">已上</span>':""}</div>
       ${texts.length||mats.length?`<div class="lc-links">${texts.map(t=>`<span class="lc-tx"><a href="#" data-lt="${t.id}">📖 ${esc(t.title)}</a>${shortAuthor(t.author)?`<span class="lc-au">${esc(shortAuthor(t.author))}</span>`:""}${tagList(t.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("")}</span>`).join("")}${mats.map(m=>`<a href="#" data-lm="${m.id}">📄 ${esc(m.title||"(未命名)")}</a>`).join("")}</div>`:""}
       ${l.focus?`<div class="lc-focus">${esc(l.focus).replace(/\n/g,"<br>")}</div>`:""}
       ${l.note?`<div class="lc-note">課後：${esc(l.note).replace(/\n/g,"<br>")}</div>`:""}
@@ -867,7 +887,7 @@ function lessonCard(l){
 let schedTag="";
 function textProgress(stuId){
   const toColl=new Map();db.texts.filter(c=>(c.structure||"").trim()).forEach(c=>collMembers(c).forEach(o=>toColl.set(o.t.id,c.id)));
-  const units=db.texts.filter(t=>!t.lib&&((t.structure||"").trim()||!toColl.has(t.id)));
+  const units=db.texts.filter(t=>!libOf(t)&&((t.structure||"").trim()||!toColl.has(t.id)));
   const info=new Map(units.map(u=>[u.id,{t:u,done:[],todo:[]}]));
   db.lessons.filter(l=>l.studentId===stuId).forEach(l=>(l.textIds||[]).forEach(id=>{const r=info.get(toColl.get(id)||id);if(r)(l.status==="done"?r.done:r.todo).push(l.date||"");}));
   const out={done:[],todo:[],none:[]};
@@ -907,11 +927,12 @@ function exportScheduleTxt(stuId,list,rangeLabel,fileTag){
       L.push("■ "+(d?`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（週${WD[d.getDay()]}）`:(l.date||"未定日期"))+(HOLIDAYS[l.date]?"　"+HOLIDAYS[l.date]:""));}
     const texts=(l.textIds||[]).map(id=>db.texts.find(t=>t.id===id)).filter(Boolean);
     const lab=t=>"〈"+t.title+"〉"+(shortAuthor(t.author)?"（"+shortAuthor(t.author)+"）":"")+(tagList(t.tags).length?"［"+tagList(t.tags).join("、")+"］":"");
-    const cls=texts.filter(t=>!t.lib).map(lab),rds=texts.filter(t=>t.lib).map(lab);
+    const cls=texts.filter(t=>!libOf(t)).map(lab),rds=texts.filter(t=>libOf(t)==="reading").map(lab),soc=texts.filter(t=>libOf(t)==="social").map(lab);
     const mats=(l.materialIds||[]).map(id=>(db.materials.find(m=>m.id===id)||{}).title).filter(Boolean);
-    L.push(`  ${l.time||"未定時間"}　${l.subject||SUBJ_NAME}　${l.status==="done"?"［已上］":"［未上］"}`);
+    L.push(`  ${l.time||"未定時間"}　${l.subject||"國文"}　${l.status==="done"?"［已上］":"［未上］"}`);
     if(cls.length)L.push("    課文："+cls.join("、"));
     if(rds.length)L.push("    閱讀文本："+rds.join("、"));
+    if(soc.length)L.push("    社會教材："+soc.join("、"));
     if(mats.length)L.push("    教材："+mats.join("、"));
     if((l.focus||"").trim())L.push(ind(l.focus,"    重點："));
     if((l.note||"").trim())L.push(ind(l.note,"    課後："));
@@ -968,7 +989,7 @@ function renderSchedule(ed){
 }
 /* 依課文庫目錄（左側清單）的順序列出：合輯在其位置，成員依章收在底下 */
 function catalogRows(lib){
-  const has=t=>!!t.lib===lib;
+  const has=t=>libOf(t)===lib;
   const colls=db.texts.filter(x=>has(x)&&(x.structure||"").trim());
   const memberOf=new Set();colls.forEach(c=>collMembers(c).forEach(o=>memberOf.add(o.t.id)));
   const rep=x=>{if((x.structure||"").trim()){const m=collMembers(x);if(m.length)return m.reduce((a,o)=>db.texts.indexOf(o.t)<db.texts.indexOf(a)?o.t:a,m[0].t);}return x;};
@@ -1008,7 +1029,7 @@ function textPicker(box,lib,chosen,onPick,ph,quiet){
       html+=`<div class="tp-r${r.kid?" kid":""}${dis?" dis":""}" ${dis?"":`data-pick="${r.t.id}"`}><span>${r.coll?"📚 ":""}${esc(r.t.title||"(未命名)")}${dis?"（已加入）":""}</span><span class="tp-m">${esc(meta(r.t))}</span>${tags}</div>`;
       if(!dis)n++;
     });
-    lst.innerHTML=html||`<div class="tp-none">找不到符合「${esc(inp.value.trim())}」的${lib?"文本":"課文"}</div>`;
+    lst.innerHTML=html||`<div class="tp-none">找不到符合「${esc(inp.value.trim())}」的${lib==="reading"?"文本":lib==="social"?"教材":"課文"}</div>`;
     act=-1;
     lst.querySelectorAll("[data-pick]").forEach(d=>{d.onmousedown=e=>e.preventDefault();d.onclick=e=>{e.stopPropagation();onPick(d.dataset.pick);};});
   }
@@ -1029,9 +1050,9 @@ function textPicker(box,lib,chosen,onPick,ph,quiet){
 }
 function lessonDialog(l,date,preset){
   const isNew=!l;
-  const x=l?{...l,textIds:[...(l.textIds||[])],materialIds:[...(l.materialIds||[])]}:{id:uid(),date:date||ymd(new Date()),time:"",studentId:schedStu||(db.students[0]||{}).id||"",subject:SUBJ_NAME,textIds:[...((preset&&preset.textIds)||[])],materialIds:[],focus:"",status:"todo",note:"",updatedAt:Date.now()};
+  const x=l?{...l,textIds:[...(l.textIds||[])],materialIds:[...(l.materialIds||[])]}:{id:uid(),date:date||ymd(new Date()),time:"",studentId:schedStu||(db.students[0]||{}).id||"",subject:subjName(),textIds:[...((preset&&preset.textIds)||[])],materialIds:[],focus:"",status:"todo",note:"",updatedAt:Date.now()};
   const ov=document.createElement("div");ov.className="ldlg-ov";document.body.appendChild(ov);
-  const chipsOf=lib=>x.textIds.map(id=>{const t=db.texts.find(t=>t.id===id);return t&&!!t.lib===lib?`<span class="chip">${esc(t.title)}<button data-rt="${id}" title="移除">×</button></span>`:"";}).join("")||'<span class="muted">尚未選擇</span>';
+  const chipsOf=lib=>x.textIds.map(id=>{const t=db.texts.find(t=>t.id===id);return t&&libOf(t)===lib?`<span class="chip">${esc(t.title)}<button data-rt="${id}" title="移除">×</button></span>`:"";}).join("")||'<span class="muted">尚未選擇</span>';
   let ldFocus=null;
   function draw(){
     ov.innerHTML=`<div class="ldlg"><h3>${isNew?"新增課程":"編輯課程"}</h3>
@@ -1040,12 +1061,15 @@ function lessonDialog(l,date,preset){
         <label>時間<input id="ld_time" value="${esc(x.time)}" placeholder="如：19:00-21:00"></label>
         <label>學生<select id="ld_stu"><option value="">（未選）</option>${db.students.map(s=>`<option value="${s.id}" ${x.studentId===s.id?"selected":""}>${esc(s.name||"(未命名)")}${s.grade?"（"+esc(s.grade)+"）":""}</option>`).join("")}</select></label>
         <label>科目<input id="ld_sub" list="ld_subs" value="${esc(x.subject)}"><datalist id="ld_subs">${SUBJECTS.map(s=>`<option value="${s}">`).join("")}</datalist></label>
-        <div class="full lbl">課文
-          <div class="chips">${chipsOf(false)}</div>
+        <div class="full lbl">國文課文
+          <div class="chips">${chipsOf("")}</div>
           <div id="ld_addt"></div></div>
         <div class="full lbl">閱讀文本
-          <div class="chips">${chipsOf(true)}</div>
+          <div class="chips">${chipsOf("reading")}</div>
           <div id="ld_addr"></div></div>
+        <div class="full lbl">社會教材
+          <div class="chips">${chipsOf("social")}</div>
+          <div id="ld_adds"></div></div>
         ${x.materialIds.length?`<label class="full">教材（舊資料）
           <div class="chips">${x.materialIds.map(id=>{const m=db.materials.find(m=>m.id===id);return m?`<span class="chip">${esc(m.title||"(未命名)")}<button data-rm="${id}" title="移除">×</button></span>`:"";}).join("")}</div></label>`:""}
         <label class="full">本次教學重點／進度<textarea id="ld_focus" rows="4" placeholder="如：項脊軒志第 3～5 段、字音字形">${esc(x.focus)}</textarea></label>
@@ -1057,8 +1081,9 @@ function lessonDialog(l,date,preset){
     ov.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{grab();x.textIds=x.textIds.filter(i=>i!==b.dataset.rt);draw();});
     ov.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{grab();x.materialIds=x.materialIds.filter(i=>i!==b.dataset.rm);draw();});
     const pick=(sel,lib,ph)=>textPicker($(sel),lib,x.textIds,id=>{grab();if(!x.textIds.includes(id))x.textIds.push(id);ldFocus=sel;draw();},ph,ldFocus===sel);
-    pick("#ld_addt",false,"＋ 加入課文：點這裡看目錄，或直接打篇名、作者、標籤搜尋");
-    pick("#ld_addr",true,"＋ 從文本庫加入：點這裡看目錄，或打字搜尋");
+    pick("#ld_addt","","＋ 加入課文：點這裡看目錄，或直接打篇名、作者、標籤搜尋");
+    pick("#ld_addr","reading","＋ 從文本庫加入：點這裡看目錄，或打字搜尋");
+    pick("#ld_adds","social","＋ 從社會教材庫加入：點這裡看目錄，或打字搜尋");
     if(ldFocus){const i=$(ldFocus+" input");ldFocus=null;if(i)i.focus();}
     $("#ld_cancel").onclick=()=>ov.remove();
     if($("#ld_copy"))$("#ld_copy").onclick=()=>{grab();db.lessons.push({...x,textIds:[...x.textIds],materialIds:[...x.materialIds],id:uid(),date:ymd(addDays(parseYmd(x.date),7)),status:"todo",note:"",updatedAt:Date.now()});Object.assign(l,x);save();ov.remove();renderEditor();};
@@ -1094,7 +1119,7 @@ function renderEditor(){
       ${field("category","分類",x.category||"","","select:cat")}${field("genre","文體",x.genre,"","input",'placeholder="如：散文、古詩、論說"')}${field("grade","年級",x.grade,"","select:grade")}
       ${field("year","寫作年份（可寫「約」「一說」）",x.year||"","full","input",'placeholder="如：227年（蜀漢建興五年）"')}
       ${field("tags","標籤（用逗號分隔）",x.tags||"","full","input",'placeholder="如：古文核心15, 古文15+"')}
-      ${x.lib?field("source","來源（書名、報刊、網址、日期）",x.source||"","full","input",'placeholder="如：聯合報副刊 2026/12/9、https://…"'):`${field("edition","版本",x.edition,"","input",'placeholder="翰林、南一…"')}
+      ${libOf(x)==="reading"?field("source","來源（書名、報刊、網址、日期）",x.source||"","full","input",'placeholder="如：聯合報副刊 2026/12/9、https://…"'):`${field("edition","版本",x.edition,"","input",'placeholder="翰林、南一…"')}
       <div class="row" style="display:flex;gap:8px">${field("volume","冊次",x.volume,"","input",'type="number" min="1"')}${field("lessonNo","課次",x.lessonNo,"","input",'type="number" min="1"')}</div>`}
       ${field("structure","合輯結構（選填：這一課由多篇組成時填寫，格式見下方說明）",x.structure||"","full","textarea",'rows="8" placeholder="一、情愛與追尋（男女婚戀與理想寄託）\n・〈關雎〉（周南）── 思慕與禮節\n・〈桃夭〉（周南）── 新婚與祝頌\n二、親恩與離亂（人倫孝道與征戍悲歌）\n・〈蓼莪〉（小雅）── 報親之慟"')}
       <p class="muted full" style="margin:-6px 0 4px;font-size:13px">合輯說明：沒有「〈 〉」的行是「章」的標題；有「〈篇名〉」的行是該章底下的一篇，會自動從課文庫找同名課文的原文與註釋；「（ ）」寫出處，「──」後面寫章旨。合輯本身的「原文」欄可以留空。</p>
@@ -1107,7 +1132,7 @@ function renderEditor(){
       ${field("intro","題解與作者介紹",x.intro,"full","textarea",'rows="6"')}${field("refs","參考文獻（顯示在整篇最下方，一行一筆）",x.refs,"full","textarea",'rows="3"')}${field("authorNote","編者說明（作者欄是「某某編纂」時，顯示在作者區編者名稱下）",x.authorNote,"full","textarea",'rows="3"')}
       ${field("basics","基本知識（文體、時代背景、文學常識等；可用教材內容的格式）",x.basics||"","full","textarea",'rows="8"')}
       ${field("litHistory","文學史知識（文學流派、文體演變、在文學史上的地位等；可用教材內容的格式；補充框：用「[[補充]]」一行開頭、「[[/補充]]」一行結尾框起來；橫向時間軸：「[[時間軸]]」＋每行「年份｜標題｜副標｜說明」；依年數按比例的年表：「[[年表]]」＋「朝｜起年｜迄年｜年號｜皇帝」「事｜年份｜標題｜說明」，空一行結束）",x.litHistory||"","full","textarea",'rows="8"')}
-      ${x.lib?field("pairing","對讀建議（顯示在文章後面）",x.pairing||"","full","textarea",'rows="6"'):""}
+      ${libOf(x)==="reading"?field("pairing","對讀建議（顯示在文章後面）",x.pairing||"","full","textarea",'rows="6"'):""}
       ${field("zhuyin","注音標註（在字的右側加小注音；每行：字｜注音，例：脊｜ㄐㄧˊ；同一個字只標原文第一次出現的位置）",x.zhuyin||"","full","textarea",'rows="6" placeholder="脊｜ㄐㄧˊ\n閤｜ㄍㄜˊ\n葺｜ㄑㄧˋ"')}
       ${field("handout","教材內容（接在課文後面，閱讀頁會排版成講義）",x.handout||"","full","textarea",'rows="16" placeholder="## 字音字形\n- 闔門：ㄏㄜˊ，關門\n\n## 課文分析\n[[原文 1]]\n第一段寫……\n\n## 練習題\n1. 下列何者……\n答：(B)"')}
       <p class="muted full" style="margin:-6px 0 4px;font-size:13px">從空結構按「填寫」帶進來的內容，改了才會存；填好一行就把那行的「【待填】」刪掉，留著「【待填】」的行不會出現在學生版和列印。教材格式：「## 」開頭是大標題、「### 」是小標題；空一行分段；「- 」開頭是條列；「1. 」開頭是題號；「&gt; 」開頭是引文框；**粗體**；「答：」開頭的行是答案（學生版會藏起來）；[[原文 2]] 會插入原文第 2 段、[[注釋 ③]] 會插入第 ③ 條注釋，課文改了這裡也會跟著變；插圖寫 ![圖說](教材檔案/檔名.png)（題解裡也可以用）。</p>
@@ -1171,7 +1196,7 @@ function renderEditor(){
     $("#linkSel").onchange=e=>{if(!e.target.value)return;(x.textIds=x.textIds||[]).push(e.target.value);x.updatedAt=Date.now();save();renderList();renderEditor();};
     ed.querySelectorAll("[data-unlink]").forEach(b=>b.onclick=e=>{e.preventDefault();x.textIds=x.textIds.filter(id=>id!==b.dataset.unlink);save();renderList();renderEditor();});
     ed.querySelectorAll("[data-open]").forEach(a=>a.onclick=e=>{e.preventDefault();openAttachment(a.dataset.open);});
-    ed.querySelectorAll("[data-rmfile]").forEach(b=>b.onclick=e=>{e.preventDefault();if(!confirm("移除這個附件的連結？（檔案仍會留在「"+FILE_DIR+"」資料夾）"))return;x.files=x.files.filter(n=>n!==b.dataset.rmfile);save();renderList();renderEditor();});
+    ed.querySelectorAll("[data-rmfile]").forEach(b=>b.onclick=e=>{e.preventDefault();if(!confirm("移除這個附件的連結？（檔案仍會留在「教材檔案」資料夾）"))return;x.files=x.files.filter(n=>n!==b.dataset.rmfile);save();renderList();renderEditor();});
     const fi=$("#fileIn");
     if(fi)fi.onchange=async()=>{
       for(const f of fi.files){try{const n=await saveAttachment(f);(x.files=x.files||[]).push(n);}catch(e){alert("上傳失敗："+e.message);}}
@@ -1183,8 +1208,8 @@ function renderEditor(){
 /* ---------- 匯出全部資料／匯入（合併） ---------- */
 $("#exportBtn").onclick=()=>{
   const d=new Date(),p=n=>String(n).padStart(2,"0");
-  const out={type:"jiajiao-all",subject:SUBJ,exportedAt:d.toISOString(),...db};
-  downloadFile((SUBJ==="social"?"社會備課資料_全部_":"家教資料_全部_")+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+".json",JSON.stringify(out,null,1),"application/json");
+  const out={type:"jiajiao-all",exportedAt:d.toISOString(),...db};
+  downloadFile("家教資料_全部_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+".json",JSON.stringify(out,null,1),"application/json");
 };
 /* 是不是「全部資料」檔：新版有 type 標記；舊版備份檔有學生或課表，或課文帶 id */
 function isFullData(d){
@@ -1240,7 +1265,7 @@ async function mergeAll(inc,fname){
   });
   // 這台沒有的課文／文本先問：可能是這台已經刪掉或併進合輯的舊資料
   if(newTexts.length){
-    const show=newTexts.slice(0,12).map(t=>"・"+(t.title||"(未命名)")+(t.lib?"（文本）":"")).join("\n")+(newTexts.length>12?"\n…等 "+newTexts.length+" 篇":"");
+    const show=newTexts.slice(0,12).map(t=>"・"+(t.title||"(未命名)")+({reading:"（文本）",social:"（社會教材）"}[libOf(t)]||"")).join("\n")+(newTexts.length>12?"\n…等 "+newTexts.length+" 篇":"");
     if(confirm("檔案裡有 "+newTexts.length+" 篇這台裝置沒有的課文／文本：\n"+show+"\n\n要加進來嗎？\n（如果是這台已經刪掉或併進合輯的舊課文，請按「取消」，只合併學生、課表和其他更新）")){newTexts.forEach(x=>db.texts.push(x));stat.texts.add=newTexts.length;}
   }
   // 3) 在另一台刪除過的，這台也刪掉（這台之後又改過的保留）
@@ -1258,10 +1283,11 @@ $("#importBtn").onclick=()=>{$("#importFile").value="";$("#importFile").click();
 $("#importFile").onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   let data;try{data=JSON.parse(await f.text());}catch(err){alert("讀不懂這個檔案："+err.message);return;}
-  /* r61：國文／社會資料分開；舊檔沒有標科目，一律當國文 */
-  const fsub=(data&&!Array.isArray(data)&&(data.subject==="social"||data.subject==="chinese"))?data.subject:"chinese";
-  if(fsub!==SUBJ&&!confirm("這個檔案「"+f.name+"」看起來是"+(fsub==="social"?"社會":"國文")+"備課的資料，目前在「"+SUBJ_NAME+"備課」。\n\n確定要匯入到"+SUBJ_NAME+"備課嗎？（要匯入到另一邊，請先按左上角切換）"))return;
+  /* r61 的社會備課資料檔（subject:"social"）：課文都當社會教材 */
+  if(data&&!Array.isArray(data)&&data.subject==="social")(data.texts||[]).forEach(t=>{if(t)t.lib="social";});
   if(isFullData(data)){await mergeAll(data,f.name);return;}
+  if(tab==="texts"&&LIB==="social"){const L0=Array.isArray(data)?data:(data.texts||[]);
+    if(L0.some(t=>t&&!t.lib)&&confirm("目前在「社會教材庫」：檔案裡沒有標示庫別的篇目，要匯入成社會教材嗎？\n（按「取消」會匯入到國文課文庫）"))L0.forEach(t=>{if(t&&!t.lib)t.lib="social";});}
   const list=Array.isArray(data)?data:(data.texts||[]);
   const alist=Array.isArray(data)?[]:(data.authors||[]);
   const rlist=Array.isArray(data)?[]:(data.remove||[]);
@@ -1311,7 +1337,7 @@ $("#importFile").onchange=async e=>{
   /* 匯入後不跳回目錄：只動到一篇就打開那篇；否則留在原本看的那篇 */
   const keep=touched.size===1?[...touched][0]:(prevTab==="texts"&&prevSel&&db.texts.some(t=>t.id===prevSel)?prevSel:null);
   if(keep)gotoTab("texts",keep);
-  else{tab="texts";LIB=false;selId=null;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="texts"));render();}
+  else{tab="texts";if(LIB!=="social")LIB="";selId=null;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="texts"));render();}
   alert("匯入完成：新增 "+added+" 篇"+(replaced?"；更新 "+replaced+" 篇":"")+(removed?"；刪除 "+removed+" 篇":"")+(aAdded||aFilled?"；作者新增 "+aAdded+" 位"+(aFilled?"、補資料 "+aFilled+" 位":""):"")+(tagged?"；補上標籤、分類或寫作年份 "+tagged+" 篇":"")+(skipped.length?"；已存在而略過 "+skipped.length+" 篇（"+skipped.slice(0,10).join("、")+(skipped.length>10?"…":"")+"）":"")+(dirHandle?"。已存進資料夾。":"。目前只存在瀏覽器裡，記得按「選擇『家教』資料夾」連結資料夾。"));
 };
 
@@ -1462,7 +1488,7 @@ function renderTOC(){
   const tagsH=t=>tagList(t.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("");
   const row=(t,n,child)=>{const ys=yearShort(t.year);
     return `<div class="toc-row ${child?"child":""}"><span class="toc-n">${n}</span><a href="#" data-open-text="${t.id}">${(t.structure||"").trim()?"📚 ":""}${esc(t.title||"(未命名)")}${(t.handout||"").trim()?" 📝":""}</a><span class="toc-m">${esc([t.author&&t.author.replace(/[（(][^）)]*[）)]/g,""),t.era].filter(Boolean).join("・"))}${ys?"　"+esc(ys):""}</span>${tagsH(t)}</div>`;};
-  let h=`<div class="toc"><div class="toc-head"><h2 class="kai">${LIB?"文本庫目錄":SUBJ_NAME+"課文目錄"}</h2><button class="btn" id="tocPrint">列印</button></div><p class="muted" style="margin:0 0 10px;font-size:13px">依分類排列，分類內依成文時間（沒有寫作年份的，以作者生年或朝代推估）。點篇名打開課文。</p>`;
+  let h=`<div class="toc"><div class="toc-head"><h2 class="kai">${LIB==="reading"?"文本庫目錄":LIB==="social"?"社會教材目錄":"國文課文目錄"}</h2><button class="btn" id="tocPrint">列印</button></div><p class="muted" style="margin:0 0 10px;font-size:13px">依分類排列，分類內依成文時間（沒有寫作年份的，以作者生年或朝代推估）。點篇名打開課文。</p>`;
   let gi=0;
   order.forEach(g=>{const list=groups[g];if(!list||!list.length)return;
     list.sort((a,b)=>writeYear(a)-writeYear(b)||(db.texts.indexOf(a)-db.texts.indexOf(b)));
@@ -1723,7 +1749,7 @@ const GUIDE=new Map(`周鄭交質|「質」是什麼？交換人質為何能代�
 詩經選二|《詩經》的「風」「雅」「頌」有何不同？|〈七月〉的曆法農事、契與商族始祖傳說|西周到春秋的征戍、農事與祭祀|《詩經》與中國詩歌的源頭|國風、小雅、商頌：題材與語氣|言于如|重章疊詠、賦比興、鋪敘時序`.split("\n").map(l=>{const p=l.split("|");return [p[0],p.slice(1)];}));
 const SK_FIELDS=[["author","作者"],["intro","題解"],["basics","基本知識"],["litHistory","文學史知識"],["original","課文"],["zhuyin","注音"],["translation","譯文"],["notes","注釋"],["rhetoric","修辭"],["wordPoints","形音義要點"],["appreciation","鑑賞要點"]];
 function skGuide(x){return GUIDE.get((x.title||"").trim())||["（這一課的關鍵詞或文體）是什麼？","讀懂課文需要的名物、制度、地理","時代背景","文體或流派的演變","（相關的流派、作者或作品）","","結構、敘述、修辭各一點"];}
-function skOn(x){return !x.lib&&!stuView&&readLayout!=="v";}
+function skOn(x){return libOf(x)!=="reading"&&!stuView&&readLayout!=="v";}
 function skParent(x){return db.texts.find(c=>c!==x&&(c.structure||"").trim()&&collMembers(c).some(o=>o.t===x));}
 function skFields(x){
   const coll=(x.structure||"").trim();
@@ -1870,7 +1896,7 @@ function renderBook0(x){
   const hasT=(x.original||"").trim(), hasI=(x.intro||"").trim();
   const empty=`<div class="bk-empty">還沒有原文，按「編輯」輸入。</div>`;
   const mine=(x.myNotes||"").trim()?`<div class="bk-mine"><b>我的重點筆記</b>\n${esc(x.myNotes)}</div>`:"";
-  let h=`<div class="book ${readLayout==="v"?"is-v":"is-h"}${x.lib?" is-lib":""}${stuView?" stu":""}">`;
+  let h=`<div class="book ${readLayout==="v"?"is-v":"is-h"}${libOf(x)==="reading"?" is-lib":""}${stuView?" stu":""}">`;
   if(readLayout==="v"){
     h+=`<div class="vb kai v-main"><div class="v-title">${esc(x.title||"(未命名)")}</div><div class="v-meta">${esc([meta,sub].filter(Boolean).join("　"))}</div>`;
     h+=authorCardHTML(x,true);
@@ -2023,14 +2049,22 @@ function bindBook(root){
   });
 }
 
-/* r61：科目切換（切換前先存檔，再重新載入另一套資料） */
-(function(){document.body.classList.toggle("subj-social",SUBJ==="social");
-  $("#sysName").textContent=SUBJ_NAME+"備課系統";document.title=SUBJ_NAME+"備課系統";
-  document.querySelectorAll("#subjSw button").forEach(b=>{b.classList.toggle("on",b.dataset.subj===SUBJ);
-    b.onclick=async()=>{if(b.dataset.subj===SUBJ)return;
-      try{if(dirHandle)await save();else localStorage.setItem(LS_KEY,JSON.stringify(db));}catch(e){}
-      localStorage.setItem("jiajiao-subject",b.dataset.subj);
-      location.href=location.pathname;};});})();
+/* r62：最上層切換。國文備課（課文庫、作者、文本庫）｜社會備課（教材庫）｜學生｜課表（兩科共用） */
+function syncTop(){
+  if(tab==="texts"||tab==="authors")SUBJ=tab==="texts"&&LIB==="social"?"social":"chinese";
+  const top=tab==="students"||tab==="schedule"?tab:SUBJ;
+  document.querySelectorAll("#topSw button").forEach(b=>b.classList.toggle("on",b.dataset.top===top));
+  const nav=document.querySelector("nav");nav.classList.toggle("sub-off",top===tab);
+  nav.querySelectorAll("button").forEach(b=>{b.classList.toggle("s-hide",b.dataset.s!==SUBJ);b.classList.toggle("active",b.dataset.tab===navKey());});
+  document.body.classList.toggle("subj-social",SUBJ==="social"&&top===SUBJ);
+  $("#sysName").textContent=top===SUBJ?subjName()+"備課":"家教備課";
+}
+document.querySelectorAll("#topSw button").forEach(b=>b.onclick=()=>{
+  const t=b.dataset.top;
+  if(t==="students"||t==="schedule"){tab=t;}
+  else{SUBJ=t;tab="texts";LIB=t==="social"?"social":"";}
+  selId=null;filter={q:"",grade:"",type:"",tag:"",cat:"",sort:filter&&filter.sort||"era"};render();});
+try{if(new URLSearchParams(location.search).get("subj")==="social"){SUBJ="social";LIB="social";}}catch(e){}
 startup();
 </script>
 </body>
