@@ -471,6 +471,7 @@
   .sc-qb{margin:10px 0 12px}.sc-qb .ho-ans{margin-left:1.6em}
   .sc-ex{font-size:18px;font-weight:700;color:var(--sc);margin:22px 0 8px}
   @media print{.sc-grp{break-inside:avoid;page-break-inside:avoid}.sc-read .fig{max-width:300px}.fig.full,.sc-read .fig.full{max-width:100%;width:100%}.fig.full img{max-height:115mm}.sc-qb{break-inside:avoid;page-break-inside:avoid}.sc-read{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  @media print{.sc-box.sc-long{break-inside:auto;page-break-inside:auto}.sc-box.sc-long p{orphans:3;widows:3}}
   /* r73 教師版區塊、第四層標題、第二層條列 */
   .sc-teach{border-left:3px solid #d9a3a3;padding:2px 0 2px 12px;margin:8px 0}
   .sc-teach-tag{display:inline-block;font-size:11.5px;font-weight:700;color:#fff;background:#b44;border-radius:3px;padding:0 6px;margin:4px 0 2px}
@@ -506,7 +507,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r73</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r74</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -2064,7 +2065,9 @@ function socBodyHTML0(x){
       if(cls==="sc-dict")inner=p.t.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^[-・•]?\s*([^：:]{1,20})[：:]\s*(.*)$/);return m?`<div class="dt"><b>${inlineMd(m[1])}</b><span>${inlineMd(m[2])}</span></div>`:`<p>${inlineMd(l)}</p>`;}).join("");
       else if(cls==="sc-write"){const n=Math.max(2,Math.min(20,parseInt(p.t,10)||4));inner=`<div class="sc-lines" style="height:${n*2.2}em"></div>`;}
       else inner=mdHTML(x,p.t);
-      const bx=`<div class="sc-box ${cls}"><div class="sc-box-tag">${esc(p.name)}</div>${inner}</div>`;h+=cls==="sc-read"?"<!--rg-->"+bx+"<!--rd-->":bx;}
+      /* r74：很長的資料框（超過 1200 字）列印可跨頁，不再整塊推到下一頁留大空白，也不和第一題綁在一起 */
+      const long=cls==="sc-read"&&p.t.replace(/\s/g,"").length>1200;
+      const bx=`<div class="sc-box ${cls}${long?" sc-long":""}"><div class="sc-box-tag">${esc(p.name)}</div>${inner}</div>`;h+=cls==="sc-read"&&!long?"<!--rg-->"+bx+"<!--rd-->":bx;}
   });
   return `<div class="sc-body">${h}</div>`;}
 const SC_TEMPLATE="# 第1章 章名\n[[學習目標]]\n- 能說出……\n- 能理解……\n[[/學習目標]]\n\n## 1-1 節名\n### 一、小節標題\n內文，**重要名詞**會加底色。\n\n[[小辭典]]\n名詞：解釋\n[[/小辭典]]\n\n[[想一想]]\n1. 問題……\n答：……\n[[/想一想]]\n\n[[重點整理]]\n- 重點一\n- 重點二\n[[/重點整理]]\n";
