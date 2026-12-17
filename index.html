@@ -463,11 +463,13 @@
     .sc-box-tag{font-size:8pt;padding:1pt 7pt;border-radius:3px 0 5px 0}
     .sc-toc,.sc-box,.sc-ch-no,.sc-se-no,.is-soc .sc-body b{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
+  .ho-span td{vertical-align:top}.ho-table.ho-span{table-layout:fixed!important}.ho-span th:first-child,.ho-span td:first-child{width:auto;min-width:0}.ho-span td:first-child{font-weight:normal;background:none}.ho-span td.c0{background:#f4f7fb}.is-soc .ho-span td.c0{background:#f3f8f5}.is-soc .ho-table b{background:none}.ho-span td.c0,.ho-span td[rowspan],.ho-span td[colspan]{font-weight:700}
+  @media print{.ho-span tr{break-inside:avoid}}
 </style>
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r65</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r66</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1477,12 +1479,22 @@ function ytlHTML(items){
   });
   return h+`</div>`+ytlPrintHTML(reigns,evsAll,yr,E,RC,evColor);
 }
+/* r66：表格合併儲存格——格子只寫「^」＝與上一格合併（跨列），只寫「<」＝與左一格合併（跨欄） */
+function spanTableHTML(rows){
+  const B=rows.slice(1).map(r=>r.slice()),S=B.map(r=>r.map(()=>({rs:1,cs:1,skip:false})));
+  B.forEach((r,i)=>r.forEach((c,j)=>{
+    if(c==="<"&&j>0){let k=j-1;while(k>0&&S[i][k].skip&&B[i][k]==="<")k--;S[i][k].cs++;S[i][j].skip=true;}
+    else if(c==="^"&&i>0){let k=i-1;while(k>0&&B[k][j]==="^")k--;S[k][j].rs++;S[i][j].skip=true;}}));
+  const n=rows[0].length,len=j=>Math.min(40,Math.max(6,...rows.map(r=>String(r[j]||"").replace(/\*\*/g,"").length))),L=[...Array(n)].map((_,j)=>len(j)),T=L.reduce((a,b)=>a+b,0);
+  return `<div class="ho-tw${rows.length<=14?" ho-tw-s":""}"><table class="ho-table ho-span"><colgroup>${L.map(v=>`<col style="width:${(v/T*100).toFixed(1)}%">`).join("")}</colgroup>`+`<thead><tr>${rows[0].map(c=>`<th>${inlineMd(c)}</th>`).join("")}</tr></thead><tbody>`
+    +B.map((r,i)=>`<tr>${r.map((c,j)=>S[i][j].skip?"":`<td${S[i][j].rs>1?` rowspan="${S[i][j].rs}"`:""}${S[i][j].cs>1?` colspan="${S[i][j].cs}"`:""}${j===0?' class="c0"':""}>${inlineMd(c)}</td>`).join("")}</tr>`).join("")+`</tbody></table></div>`;}
 function mdHTML(x,text){
   const src=String(text||"").replace(/\r/g,"");if(!src.trim())return "";
   const sup=src.match(/\[\[補充\]\][ \t]*\n([\s\S]*?)\n[ \t]*\[\[\/補充\]\]/);
   if(sup){const i=sup.index;return mdHTML(x,src.slice(0,i))+`<div class="ho-sup"><div class="ho-sup-tag">補充內容</div>${mdHTML(x,sup[1])}</div>`+mdHTML(x,src.slice(i+sup[0].length));}
   let h="";let list=null;let tbl=null;
   const flushTbl=()=>{if(!tbl)return;const rows=tbl;tbl=null;
+    if(rows.slice(1).some(r=>r.some(c=>c==="^"||c==="<"))){h+=spanTableHTML(rows);return;}
     h+=`<div class="ho-tw${rows.length<=14?" ho-tw-s":""}"><table class="ho-table">`+`<thead><tr>${rows[0].map(c=>`<th>${inlineMd(c)}</th>`).join("")}</tr></thead><tbody>`+rows.slice(1).map(r=>`<tr>${r.map(c=>`<td>${inlineMd(c)}</td>`).join("")}</tr>`).join("")+`</tbody></table></div>`;};
   const close=()=>{if(list){h+=`</${list}>`;list=null;}flushTbl();};
   let tly=null;
