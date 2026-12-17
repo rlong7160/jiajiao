@@ -472,6 +472,27 @@
   .sc-ex{font-size:18px;font-weight:700;color:var(--sc);margin:22px 0 8px}
   @media print{.sc-grp{break-inside:avoid;page-break-inside:avoid}.sc-read .fig{max-width:300px}.fig.full,.sc-read .fig.full{max-width:100%;width:100%}.fig.full img{max-height:115mm}.sc-qb{break-inside:avoid;page-break-inside:avoid}.sc-read{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
   @media print{.sc-box.sc-long{break-inside:auto;page-break-inside:auto}.sc-box.sc-long p{orphans:3;widows:3}}
+  /* r75 新聞卡 */
+  .sc-news{border:1px solid #c9d6cf;border-radius:8px;margin:12px 0;background:#fff;overflow:hidden}
+  .nw-card{display:flex;gap:14px;padding:10px;cursor:pointer;align-items:flex-start}
+  .nw-card:hover{background:#f3f8f5}
+  .nw-img{flex:none;width:180px;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#eef2ef}
+  .nw-img img{width:100%;height:100%;object-fit:cover;display:block}.nw-img.broken img{display:none}
+  .nw-body{flex:1;min-width:0}
+  .nw-flag{display:inline-block;font-size:11.5px;font-weight:700;color:#fff;background:#c07a2c;border-radius:3px;padding:0 6px;margin-bottom:3px}
+  .nw-t{font-size:17px;font-weight:700;color:#24443a;line-height:1.45}
+  .nw-meta{font-size:12.5px;color:#7a8794;margin:2px 0}
+  .nw-sum{margin:6px 0 4px;line-height:1.7}
+  .nw-more{font-size:13px;color:var(--sc);font-weight:700}.nw-more .c{display:none}.sc-news.open .nw-more .o{display:none}.sc-news.open .nw-more .c{display:inline}
+  .nw-full{display:none;border-top:1px dashed #c9d6cf;padding:8px 14px 10px;background:#fbfcfb}.sc-news.open .nw-full{display:block}
+  .nw-full-h{font-size:12px;font-weight:700;color:#fff;background:#6b8f7f;display:inline-block;border-radius:3px;padding:0 6px;margin-bottom:4px}
+  @media(max-width:700px){.nw-card{flex-direction:column}.nw-img{width:100%}}
+  @media print{
+    .sc-news{break-inside:auto;margin:6pt 0;border-radius:4px}.nw-card{padding:5pt;break-inside:avoid;page-break-inside:avoid}
+    .nw-card{gap:4mm}.nw-img{width:42mm;min-width:42mm;height:31.5mm;aspect-ratio:auto;overflow:hidden!important}.nw-img img{width:42mm!important;height:31.5mm!important;max-width:none!important;max-height:none!important;object-fit:cover}.nw-body{padding-left:1mm}.nw-t{font-size:11.5pt}.nw-meta{font-size:8.5pt}.nw-sum{margin:3pt 0}.nw-more{display:none}
+    .nw-full{display:block!important;padding:4pt 8pt 6pt}.nw-full p{orphans:3;widows:3}
+    .nw-flag,.nw-full-h{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
   /* r73 教師版區塊、第四層標題、第二層條列 */
   .sc-teach{border-left:3px solid #d9a3a3;padding:2px 0 2px 12px;margin:8px 0}
   .sc-teach-tag{display:inline-block;font-size:11.5px;font-weight:700;color:#fff;background:#b44;border-radius:3px;padding:0 6px;margin:4px 0 2px}
@@ -507,7 +528,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r74</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r75</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1205,7 +1226,7 @@ function renderEditor(){
       ${field("tags","標籤（用逗號分隔）",x.tags||"","full","input")}
       ${field("handout","內容",x.handout||"","full","textarea",'rows="24"')}
       <div class="muted full" style="margin:-6px 0 4px;font-size:13px;line-height:1.7">格式：「# 第1章 章名」→ 章（列印時每章從新頁開始）；「## 1-1 節名」或「## 第1節 節名」→ 節；「### 一、小節」→ 小節；有兩個以上章節會自動產生目次。
-        框：「[[學習目標]]」「[[重點整理]]」「[[小辭典]]」（每行「名詞：解釋」）「[[想一想]]」「[[補充]]」，各自一行開頭、「[[/名稱]]」一行結尾。**粗體**＝重要名詞（加底色）；「- 」條列、「| 」表格、「![圖說](教材檔案/檔名.png)」插圖、「答：」開頭的行學生版不顯示。
+        框：「[[學習目標]]」「[[重點整理]]」「[[小辭典]]」（每行「名詞：解釋」）「[[想一想]]」「[[補充]]」「[[新聞]]」（標題：／圖：／簡述：／來源：各一行，「---」下面是全文；畫面上點卡片才展開全文，列印印全文），各自一行開頭、「[[/名稱]]」一行結尾。**粗體**＝重要名詞（加底色）；「- 」條列、「| 」表格、「![圖說](教材檔案/檔名.png)」插圖、「答：」開頭的行學生版不顯示。
         <button class="btn" id="scTpl" type="button" style="margin-left:6px;font-size:12px;padding:2px 8px">插入章節範本</button></div>
       ${field("myNotes","我的重點筆記（學生版不顯示）",x.myNotes,"full","textarea",'rows="6"')}
     </div>`;
@@ -2000,7 +2021,7 @@ function renderBook(x){return skTodo(renderBook0(x));}
 /* r65：社會教材內容排版（章／節／小節、四種框、自動目次） */
 /* r69：框名稱以「閱讀資料」「新聞節錄」「資料」開頭的（如 閱讀資料一）都是資料框 */
 const scBox=n=>SC_BOX[n]||(/^(閱讀資料|新聞節錄|資料)/.test(n)?"sc-read":"");
-const SC_BOX={"學習目標":"sc-goal","重點整理":"sc-key","重點":"sc-key","小辭典":"sc-dict","名詞解釋":"sc-dict","想一想":"sc-think","動動腦":"sc-think","作答區":"sc-write"};
+const SC_BOX={"學習目標":"sc-goal","重點整理":"sc-key","重點":"sc-key","小辭典":"sc-dict","名詞解釋":"sc-dict","想一想":"sc-think","動動腦":"sc-think","作答區":"sc-write","新聞":"sc-news","新聞卡":"sc-news"};
 function scSplit(t,re){const m=t.match(re);return m?[m[1].replace(/\s+/g,""),m[2].trim()]:["",t.trim()];}
 function socParse(x){
   const lines=String(x.handout||"").replace(/\r/g,"").split("\n");const out=[];let buf=[];let ch=0,se=0,inEx=false;
@@ -2042,6 +2063,18 @@ function scQHTML(p){
   if(!stuView&&p.ans.length)h+=`<div class="sc-ansb">${p.ans.map(a=>{const am=a.match(/^(答[:：]|【答】|解析[:：])\s*(.*)$/);const lab=/解析/.test(am[1])?"解析":"答案";
     return `<div class="sc-ans"><span class="sc-ans-t">${lab}</span>${am[2]?inlineMd(am[2]):'<span class="sc-ans-e">（待填）</span>'}</div>`;}).join("")}</div>`;
   return h+`</div><!--qe-->`;}
+/* r75 新聞卡：[[新聞]] 內「標題：」「圖：」「簡述：」「來源：」各一行，接著一行「---」，下面是新聞全文。
+   畫面上只顯示卡片（標題、附圖、簡述），點卡片才在下方展開全文；列印時一律印出全文。 */
+function scNewsHTML(x,name,t){
+  const lines=String(t).replace(/\r/g,"").split("\n");const f={};let i=0;
+  for(;i<lines.length;i++){const l=lines[i].trim();if(/^-{3,}$/.test(l)){i++;break;}
+    const m=l.match(/^(標題|圖|附圖|簡述|摘要|來源|日期|標記)[:：]\s*(.*)$/);if(m)f[m[1]]=m[2];else if(l)f.簡述=(f.簡述?f.簡述+" ":"")+l;}
+  const full=lines.slice(i).join("\n").trim();const img=f.圖||f.附圖||"";const meta=[f.來源,f.日期].filter(Boolean).join("｜");
+  let fig="";if(img){const m=img.match(/^!\[[^\]]*\]\(([^)]+)\)$/);const src=m?m[1]:img;
+    if(/^(https?:|data:image\/)/i.test(src)||!/^[a-z]+:/i.test(src))fig=`<div class="nw-img"><img src="${esc(src)}" alt="" onerror="this.parentNode.classList.add('broken')"></div>`;}
+  return `<div class="sc-news${fig?"":" noimg"}"><div class="nw-card" role="button" tabindex="0">${fig}<div class="nw-body">${f.標記?`<span class="nw-flag">${esc(f.標記)}</span>`:""}<div class="nw-t">${inlineMd(f.標題||"（未填標題）")}</div>${meta?`<div class="nw-meta">${inlineMd(meta)}</div>`:""}${f.簡述||f.摘要?`<p class="nw-sum">${inlineMd(f.簡述||f.摘要)}</p>`:""}${full?`<span class="nw-more"><span class="o">▼ 點開閱讀全文</span><span class="c">▲ 收起全文</span></span>`:""}</div></div>${full?`<div class="nw-full"><div class="nw-full-h">新聞全文</div>${mdHTML(x,full)}</div>`:""}</div>`;}
+document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest(".nw-card");if(!c)return;e.preventDefault();c.parentNode.classList.toggle("open");});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("nw-card")){e.preventDefault();e.target.parentNode.classList.toggle("open");}});
 function socBodyHTML(x){SC_TBL=true;try{return socBodyHTML0(x);}finally{SC_TBL=false;}}
 function socBodyHTML0(x){
   const parts=socParse(x);if(!parts.length)return "";
@@ -2063,6 +2096,7 @@ function socBodyHTML0(x){
     else if(p.k==="se")h+=`<div class="sc-se" id="sc-${p.id}">${p.no?`<span class="sc-se-no">${esc(p.no)}</span>`:""}<span class="sc-se-t">${esc(p.t)}</span></div>`;
     else{const cls=scBox(p.name);let inner;
       if(cls==="sc-dict")inner=p.t.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^[-・•]?\s*([^：:]{1,20})[：:]\s*(.*)$/);return m?`<div class="dt"><b>${inlineMd(m[1])}</b><span>${inlineMd(m[2])}</span></div>`:`<p>${inlineMd(l)}</p>`;}).join("");
+      else if(cls==="sc-news"){h+=scNewsHTML(x,p.name,p.t);return;}
       else if(cls==="sc-write"){const n=Math.max(2,Math.min(20,parseInt(p.t,10)||4));inner=`<div class="sc-lines" style="height:${n*2.2}em"></div>`;}
       else inner=mdHTML(x,p.t);
       /* r74：很長的資料框（超過 1200 字）列印可跨頁，不再整塊推到下一頁留大空白，也不和第一題綁在一起 */
