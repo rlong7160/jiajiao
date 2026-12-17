@@ -466,11 +466,16 @@
   .ho-span td{vertical-align:top}.ho-table.ho-span{table-layout:fixed!important}.ho-span th:first-child,.ho-span td:first-child{width:auto;min-width:0}.ho-span td:first-child{font-weight:normal;background:none}.ho-span td.c0{background:#f4f7fb}.is-soc .ho-span td.c0{background:#f3f8f5}.is-soc .ho-table b{background:none}.ho-span td.c0,.ho-span td[rowspan],.ho-span td[colspan]{font-weight:700}
   @media print{.ho-span tr{break-inside:avoid}}
   .is-soc .sc-body .ho-q{padding-left:1.6em;text-indent:-1.6em;margin:6px 0}.is-soc .sc-body .ho-qn{display:inline-block;width:1.6em;margin-right:0;text-indent:0}
+  .sc-read{background:#f7f7f4;border-color:#c9c6b8}.sc-read .sc-box-tag{background:#6b6656}
+  .sc-opt{margin:2px 0 2px 1.6em!important;padding-left:2.1em;text-indent:-2.1em}
+  .sc-qb{margin:10px 0 12px}.sc-qb .ho-ans{margin-left:1.6em}
+  .sc-ex{font-size:18px;font-weight:700;color:var(--sc);margin:22px 0 8px}
+  @media print{.sc-grp{break-inside:avoid;page-break-inside:avoid}.sc-read .fig{max-width:300px}.sc-qb{break-inside:avoid;page-break-inside:avoid}.sc-read{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r68</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r69</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1961,6 +1966,8 @@ function skMark(book){
 function skTodo(h){return h.split(TODO).join('<span class="todo">待填</span>');}
 function renderBook(x){return skTodo(renderBook0(x));}
 /* r65：社會教材內容排版（章／節／小節、四種框、自動目次） */
+/* r69：框名稱以「閱讀資料」「新聞節錄」「資料」開頭的（如 閱讀資料一）都是資料框 */
+const scBox=n=>SC_BOX[n]||(/^(閱讀資料|新聞節錄|資料)/.test(n)?"sc-read":"");
 const SC_BOX={"學習目標":"sc-goal","重點整理":"sc-key","重點":"sc-key","小辭典":"sc-dict","名詞解釋":"sc-dict","想一想":"sc-think","動動腦":"sc-think"};
 function scSplit(t,re){const m=t.match(re);return m?[m[1].replace(/\s+/g,""),m[2].trim()]:["",t.trim()];}
 function socParse(x){
@@ -1969,25 +1976,32 @@ function socParse(x){
   for(let i=0;i<lines.length;i++){const l=lines[i].trim();let m;
     if((m=l.match(/^#\s+(.*)$/))){flush();const [no,t]=scSplit(m[1],/^(第\s*[\d一二三四五六七八九十]+\s*[章單元課]+|單元\s*[\d一二三四五六七八九十]+)\s*[:：、．.]?\s*(.*)$/);out.push({k:"ch",no,t,id:"c"+(++ch)});continue;}
     if((m=l.match(/^##\s+(.*)$/))){flush();const [no,t]=scSplit(m[1],/^(第\s*[\d一二三四五六七八九十]+\s*節|\d+\s*[-－–]\s*\d+)\s*[:：、．.]?\s*(.*)$/);out.push({k:"se",no,t,id:"s"+(++se)});continue;}
-    if((m=l.match(/^\[\[([^\]\/]+)\]\]$/))&&SC_BOX[m[1].trim()]){const name=m[1].trim(),end="[["+"/"+name+"]]";const body=[];let j=i+1;
+    if((m=l.match(/^\[\[([^\]\/]+)\]\]$/))&&scBox(m[1].trim())){const name=m[1].trim(),end="[["+"/"+name+"]]";const body=[];let j=i+1;
       for(;j<lines.length&&lines[j].trim()!==end;j++)body.push(lines[j]);
       if(j<lines.length){flush();out.push({k:"box",name,t:body.join("\n")});i=j;continue;}}
     buf.push(lines[i]);}
   flush();return out;}
 let SC_TBL=false; /* r68：社會教材的表格一律依內容長度分配欄寬 */
+/* r69：選擇題——題目＋(A)(B)(C)(D) 選項＋「答：」包成一塊，選項各占一行，列印不拆開 */
+function scQuiz(h){
+  h=h.replace(/<p>(\([A-E]\)[\s\S]*?)<\/p>/g,'<p class="sc-opt">$1</p>');
+  return h.replace(/<div class="ho-q">(?:(?!<\/div>)[\s\S])*<\/div>(?:<p class="sc-opt">[\s\S]*?<\/p>)+(?:<div class="ho-ans">[\s\S]*?<\/div>)?/g,m=>`<div class="sc-qb">${m}</div><!--qe-->`);}
 function socBodyHTML(x){SC_TBL=true;try{return socBodyHTML0(x);}finally{SC_TBL=false;}}
 function socBodyHTML0(x){
   const parts=socParse(x);if(!parts.length)return "";
   const heads=parts.filter(p=>p.k==="ch"||p.k==="se");let h="";let chN=0;
   if(heads.length>=2)h+=`<div class="sc-toc"><div class="sc-toc-h">目次</div>${heads.map(p=>`<div class="${p.k==="ch"?"t1":"t2"}"><a href="#" data-sc="${p.id}">${p.no?`<span class="n">${esc(p.no)}</span>`:""}${esc(p.t)}</a></div>`).join("")}</div>`;
   parts.forEach(p=>{
-    if(p.k==="md")h+=mdHTML(x,p.t);
+    if(p.k==="md"){let mh=scQuiz(mdHTML(x,p.t));
+      /* 資料框後面緊接的第一題，和資料框包在一起，列印不分頁拆開 */
+      const k=mh.indexOf("<!--qe-->");if(h.endsWith("<!--rd-->")&&mh.startsWith('<div class="sc-qb">')&&k>0){const i=h.lastIndexOf("<!--rg-->");h=h.slice(0,i)+'<div class="sc-grp">'+h.slice(i+9,-9)+mh.slice(0,k)+'</div>';mh=mh.slice(k);}
+      h+=mh;}
     else if(p.k==="ch")h+=`<div class="sc-ch${chN++?" pb":""}" id="sc-${p.id}">${p.no?`<span class="sc-ch-no">${esc(p.no)}</span>`:""}<span class="sc-ch-t">${esc(p.t)}</span></div>`;
     else if(p.k==="se")h+=`<div class="sc-se" id="sc-${p.id}">${p.no?`<span class="sc-se-no">${esc(p.no)}</span>`:""}<span class="sc-se-t">${esc(p.t)}</span></div>`;
-    else{const cls=SC_BOX[p.name];let inner;
+    else{const cls=scBox(p.name);let inner;
       if(cls==="sc-dict")inner=p.t.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^[-・•]?\s*([^：:]{1,20})[：:]\s*(.*)$/);return m?`<div class="dt"><b>${inlineMd(m[1])}</b><span>${inlineMd(m[2])}</span></div>`:`<p>${inlineMd(l)}</p>`;}).join("");
       else inner=mdHTML(x,p.t);
-      h+=`<div class="sc-box ${cls}"><div class="sc-box-tag">${esc(p.name)}</div>${inner}</div>`;}
+      const bx=`<div class="sc-box ${cls}"><div class="sc-box-tag">${esc(p.name)}</div>${inner}</div>`;h+=cls==="sc-read"?"<!--rg-->"+bx+"<!--rd-->":bx;}
   });
   return `<div class="sc-body">${h}</div>`;}
 const SC_TEMPLATE="# 第1章 章名\n[[學習目標]]\n- 能說出……\n- 能理解……\n[[/學習目標]]\n\n## 1-1 節名\n### 一、小節標題\n內文，**重要名詞**會加底色。\n\n[[小辭典]]\n名詞：解釋\n[[/小辭典]]\n\n[[想一想]]\n1. 問題……\n答：……\n[[/想一想]]\n\n[[重點整理]]\n- 重點一\n- 重點二\n[[/重點整理]]\n";
