@@ -471,6 +471,12 @@
   .sc-qb{margin:10px 0 12px}.sc-qb .ho-ans{margin-left:1.6em}
   .sc-ex{font-size:18px;font-weight:700;color:var(--sc);margin:22px 0 8px}
   @media print{.sc-grp{break-inside:avoid;page-break-inside:avoid}.sc-read .fig{max-width:300px}.fig.full,.sc-read .fig.full{max-width:100%;width:100%}.fig.full img{max-height:115mm}.sc-qb{break-inside:avoid;page-break-inside:avoid}.sc-read{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  /* r73 教師版區塊、第四層標題、第二層條列 */
+  .sc-teach{border-left:3px solid #d9a3a3;padding:2px 0 2px 12px;margin:8px 0}
+  .sc-teach-tag{display:inline-block;font-size:11.5px;font-weight:700;color:#fff;background:#b44;border-radius:3px;padding:0 6px;margin:4px 0 2px}
+  .ho-h4{font-weight:700;font-size:16px;margin:14px 0 4px;color:#24443a}
+  li.li2{margin-left:1.6em;list-style-type:circle}
+  @media print{.ho-h4{font-size:11pt;margin:8pt 0 2pt;break-after:avoid;page-break-after:avoid}.sc-teach-tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
   /* r70 作答區：[[作答區]] 中間寫行數（預設 4 行），學生版也顯示 */
   .sc-write{background:#fff;border-color:#c9c6b8;padding-bottom:6px}.sc-write .sc-box-tag{background:#8a8574}
   .sc-lines{background:repeating-linear-gradient(transparent 0 calc(2.2em - 1px),#bdb8a8 calc(2.2em - 1px) 2.2em);-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -500,7 +506,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r72</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r73</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1548,10 +1554,10 @@ function mdHTML(x,text){
     if((m=l.match(IMG_RE))){close();const f=imgHTML(m[1],m[2]),k=h.lastIndexOf("<p");
       /* 靠左右的圖提到前一段開頭，讓那一段也繞著圖排 */
       if(/^<figure class="fig f[rl]"/.test(f)&&k>=0&&h.endsWith("</p>"))h=h.slice(0,k)+f+h.slice(k);else h+=f;return;}
-    if((m=l.match(/^(#{1,3})\s+(.*)$/))){close();h+=`<div class="ho-h${m[1].length}">${inlineMd(m[2])}</div>`;return;}
+    if((m=l.match(/^(#{1,4})\s+(.*)$/))){close();h+=`<div class="ho-h${m[1].length}">${inlineMd(m[2])}</div>`;return;}
     if(/^(答[:：]|【答】|解析[:：])/.test(l)){close();if(!stuView)h+=`<div class="ho-ans">${inlineMd(l)}</div>`;return;}
     if((m=l.match(/^>\s?(.*)$/))){close();const qm=m[1].match(/^(《[^》]+》(?:[（(][^）)]*[）)])?)[：:]\s*(.*)$/);h+=`<div class="ho-quote">${qm?`<span class="q-src">${inlineMd(qm[1])}</span>${inlineMd(qm[2])}`:inlineMd(m[1])}</div>`;return;}
-    if((m=l.match(/^[-・•]\s*(.*)$/))){if(list!=="ul"){close();h+="<ul>";list="ul";}h+=`<li>${inlineMd(m[1])}</li>`;return;}
+    if((m=l.match(/^[-・•]\s*(.*)$/))){if(list!=="ul"){close();h+="<ul>";list="ul";}h+=`<li${/^(\s{2,}|\t)/.test(raw)?' class="li2"':''}>${inlineMd(m[1])}</li>`;return;}
     if((m=l.match(/^(\d+)[.、．]\s*(.*)$/))){close();h+=`<div class="ho-q"><span class="ho-qn">${m[1]}.</span>${inlineMd(m[2])}</div>`;return;}
     close();h+=`<p${/[：:]$/.test(l)?' class="ho-lead"':''}>${inlineMd(l)}</p>`;
   });
@@ -2001,7 +2007,10 @@ function socParse(x){
   for(let i=0;i<lines.length;i++){const l=lines[i].trim();let m;
     /* r71 練習題：「### 練習 A」開始練習區，區內「7. 題目」為題目，後面接 (A)～(E) 選項與「答：」「解析：」 */
     if((m=l.match(/^###\s+(練習.*)$/))){flush();inEx=true;const [no,t]=scSplit(m[1],/^(練習\s*[A-Za-z\d一二三四五六七八九十]*)\s*[:：、．.]?\s*(.*)$/);out.push({k:"ex",no,t});continue;}
-    if(/^#{1,3}\s/.test(l))inEx=false;
+    /* r73：[[教師版]]……[[/教師版]] 之間的內容（可含標題、表格、條列）只在教師版顯示 */
+    if(/^\[\[教師版\]\]$/.test(l)){flush();out.push({k:"t0"});continue;}
+    if(/^\[\[\/教師版\]\]$/.test(l)){flush();out.push({k:"t1"});continue;}
+    if(/^#{1,4}\s/.test(l))inEx=false;
     if(inEx&&(m=l.match(/^(\d+)[.．、]\s*(.*)$/))){flush();const q={k:"q",n:m[1],stem:m[2],opts:[],ans:[]};let j=i+1;
       for(;j<lines.length;j++){const t=lines[j].trim();let om;
         if((om=t.match(/^[(（]([A-E])[)）]\s*(.*)$/))&&!q.ans.length){q.opts.push([om[1],om[2]]);continue;}
@@ -2037,7 +2046,11 @@ function socBodyHTML0(x){
   const parts=socParse(x);if(!parts.length)return "";
   const heads=parts.filter(p=>p.k==="ch"||p.k==="se");let h="";let chN=0;
   if(heads.length>=2)h+=`<div class="sc-toc"><div class="sc-toc-h">目次</div>${heads.map(p=>`<div class="${p.k==="ch"?"t1":"t2"}"><a href="#" data-sc="${p.id}">${p.no?`<span class="n">${esc(p.no)}</span>`:""}${esc(p.t)}</a></div>`).join("")}</div>`;
+  let hide=false;
   parts.forEach(p=>{
+    if(p.k==="t0"){if(stuView)hide=true;else h+=`<div class="sc-teach"><div class="sc-teach-tag">教師版（學生版不顯示）</div>`;return;}
+    if(p.k==="t1"){if(hide)hide=false;else if(!stuView)h+=`</div>`;return;}
+    if(hide)return;
     if(p.k==="ex"){h+=`<div class="sc-exh"><span class="sc-exh-no">${esc(p.no||"練習")}</span>${p.t?`<span class="sc-exh-t">${esc(p.t)}</span>`:""}</div>`;return;}
     if(p.k==="q"){let qh=scQHTML(p);
       if(h.endsWith("<!--rd-->")){const i=h.lastIndexOf("<!--rg-->");h=h.slice(0,i)+'<div class="sc-grp">'+h.slice(i+9,-9)+qh+'</div>';}else h+=qh;return;}
