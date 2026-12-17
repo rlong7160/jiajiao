@@ -277,7 +277,7 @@
   .ho-table th:first-child,.ho-table td:first-child{width:22%}
   .ho-table td:first-child{font-weight:bold;background:#f4f7fb;min-width:5.5em}
   @media print{.ho-table{font-size:12px}.ho-table tr{break-inside:avoid}}
-  .fig{margin:10px auto;text-align:center;max-width:440px}
+  .fig{margin:10px auto;text-align:center;max-width:440px}.fig.full{max-width:100%}
   .fig.fr,.fig.fl{width:40%;min-width:240px;max-width:360px;margin:4px 0 8px}.fig figcaption{text-wrap:balance}.hb-sec{clear:both}
   .fig.fr{float:right;clear:right;margin-left:16px}.fig.narrow{width:24%;min-width:150px;max-width:210px}.fig.fl{float:left;clear:left;margin-right:16px}
   .hb-basics,.handout,.hb-intro,.ho-tw{display:flow-root}
@@ -470,7 +470,7 @@
   .sc-opt{margin:2px 0 2px 1.6em!important;padding-left:2.1em;text-indent:-2.1em}
   .sc-qb{margin:10px 0 12px}.sc-qb .ho-ans{margin-left:1.6em}
   .sc-ex{font-size:18px;font-weight:700;color:var(--sc);margin:22px 0 8px}
-  @media print{.sc-grp{break-inside:avoid;page-break-inside:avoid}.sc-read .fig{max-width:300px}.sc-qb{break-inside:avoid;page-break-inside:avoid}.sc-read{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  @media print{.sc-grp{break-inside:avoid;page-break-inside:avoid}.sc-read .fig{max-width:300px}.fig.full,.sc-read .fig.full{max-width:100%;width:100%}.fig.full img{max-height:115mm}.sc-qb{break-inside:avoid;page-break-inside:avoid}.sc-read{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
   /* r70 作答區：[[作答區]] 中間寫行數（預設 4 行），學生版也顯示 */
   .sc-write{background:#fff;border-color:#c9c6b8;padding-bottom:6px}.sc-write .sc-box-tag{background:#8a8574}
   .sc-lines{background:repeating-linear-gradient(transparent 0 calc(2.2em - 1px),#bdb8a8 calc(2.2em - 1px) 2.2em);-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -500,7 +500,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r71</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r72</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1610,10 +1610,10 @@ const CIRCLED=/([①-⑳㉑-㉟㊱-㊿])/g;
 /* 插圖：一行寫 ![圖說](教材檔案/檔名.png)，路徑相對於本程式所在的「家教」資料夾 */
 const IMG_RE=/^!\[([^\]]*)\]\(([^)]+)\)$/;
 function imgHTML(cap,src){
-  /* 插圖通例（1209-r53）：預設靠右、文字繞排；「|左」靠左；「|中」或「|全」置中獨立（只給很寬的圖） */
+  /* 插圖通例（1209-r53）：預設靠右、文字繞排；「|左」靠左；「|中」置中獨立；「|全」（1209-r72）置中且用滿版寬，給並排多張的寬圖 */
   /* 「窄」：直長的圖（肖像等）用較窄的寬度，如「|右窄」「|左窄」 */
   let side="fr";const fm=String(cap).match(/\|\s*(右|左|中|全|right|left|center|full)?\s*(窄)?\s*$/i);
-  if(fm&&(fm[1]||fm[2])){side=!fm[1]||/右|right/i.test(fm[1])?"fr":/左|left/i.test(fm[1])?"fl":"";if(fm[2]&&side)side+=" narrow";cap=cap.slice(0,fm.index);}
+  if(fm&&(fm[1]||fm[2])){side=!fm[1]||/右|right/i.test(fm[1])?"fr":/左|left/i.test(fm[1])?"fl":/全|full/i.test(fm[1])?"full":"";if(fm[2]&&side&&side!=="full")side+=" narrow";cap=cap.slice(0,fm.index);}
   const safe=/^(https?:|data:image\/)/i.test(src)||!/^[a-z]+:/i.test(src);
   if(!safe)return "";
   return `<figure class="fig ${side}"><a href="${esc(src)}" target="_blank" title="點一下看大圖"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy" onerror="this.closest('figure').classList.add('broken')"></a>${cap?`<figcaption>${esc(cap)}</figcaption>`:""}<div class="fig-miss">找不到圖檔：${esc(src)}（請確認圖檔放在「家教」資料夾裡）</div></figure>`;
