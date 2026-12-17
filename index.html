@@ -474,11 +474,33 @@
   /* r70 作答區：[[作答區]] 中間寫行數（預設 4 行），學生版也顯示 */
   .sc-write{background:#fff;border-color:#c9c6b8;padding-bottom:6px}.sc-write .sc-box-tag{background:#8a8574}
   .sc-lines{background:repeating-linear-gradient(transparent 0 calc(2.2em - 1px),#bdb8a8 calc(2.2em - 1px) 2.2em);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* r71 練習題排版：練習組標題列、題號方塊、題型標籤、選項自動分欄、答案解析（學生版隱藏） */
+  .sc-exh{display:flex;align-items:center;gap:10px;margin:26px 0 10px;border-bottom:2px solid var(--sc);padding-bottom:0}
+  .sc-exh-no{background:var(--sc);color:#fff;font-weight:700;letter-spacing:2px;padding:3px 14px 2px;border-radius:6px 6px 0 0;font-size:15px}
+  .sc-exh-t{font-weight:700;color:#24443a}
+  .sc-qb{margin:12px 0 14px}
+  .sc-q{display:flex;gap:8px;align-items:flex-start}
+  .sc-qno{flex:none;min-width:1.7em;height:1.7em;line-height:1.7em;text-align:center;border:1.5px solid var(--sc);color:var(--sc);font-weight:700;border-radius:4px;font-size:14px;margin-top:2px}
+  .sc-qt{flex:1}
+  .sc-qtag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:#6b8f7f;border-radius:10px;padding:0 8px;margin-right:6px;line-height:1.6;vertical-align:1px}
+  .sc-opts{display:grid;gap:3px 18px;margin:6px 0 0 2.3em}
+  .sc-opts.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.sc-opts.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-opts.c1{grid-template-columns:1fr}
+  .sc-o{display:flex;gap:4px}.sc-ol{flex:none;color:#3c5a4e;font-weight:700}
+  .sc-ansb{margin:6px 0 0 2.3em;border:1px dashed #d9a3a3;background:#fff7f7;border-radius:6px;padding:4px 10px}
+  .sc-ans{color:#a33;font-size:14px;line-height:1.7}.sc-ans-t{display:inline-block;font-weight:700;background:#b44;color:#fff;border-radius:3px;font-size:11.5px;padding:0 6px;margin-right:8px;vertical-align:1px}
+  .sc-ans-e{color:#c99}
+  .is-soc .sc-body .ho-ans{border:1px dashed #d9a3a3;background:#fff7f7;border-radius:6px;padding:4px 10px;margin:6px 0 10px 2.3em}
+  @media print{
+    .sc-exh{margin:10pt 0 5pt;break-after:avoid;page-break-after:avoid}.sc-exh-no{font-size:10pt;padding:1pt 8pt 0}
+    .sc-qb{margin:5pt 0 7pt}.sc-qno{font-size:9pt;border-width:1px}.sc-qtag{font-size:7.5pt}
+    .sc-opts{margin-top:3pt;gap:1pt 12pt}.sc-ansb{padding:2pt 6pt}.sc-ans{font-size:9pt}
+    .sc-qno,.sc-qtag,.sc-exh-no,.sc-ans-t,.sc-ansb{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r70</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r71</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1974,9 +1996,19 @@ const scBox=n=>SC_BOX[n]||(/^(閱讀資料|新聞節錄|資料)/.test(n)?"sc-rea
 const SC_BOX={"學習目標":"sc-goal","重點整理":"sc-key","重點":"sc-key","小辭典":"sc-dict","名詞解釋":"sc-dict","想一想":"sc-think","動動腦":"sc-think","作答區":"sc-write"};
 function scSplit(t,re){const m=t.match(re);return m?[m[1].replace(/\s+/g,""),m[2].trim()]:["",t.trim()];}
 function socParse(x){
-  const lines=String(x.handout||"").replace(/\r/g,"").split("\n");const out=[];let buf=[];let ch=0,se=0;
+  const lines=String(x.handout||"").replace(/\r/g,"").split("\n");const out=[];let buf=[];let ch=0,se=0,inEx=false;
   const flush=()=>{if(buf.length){out.push({k:"md",t:buf.join("\n")});buf=[];}};
   for(let i=0;i<lines.length;i++){const l=lines[i].trim();let m;
+    /* r71 練習題：「### 練習 A」開始練習區，區內「7. 題目」為題目，後面接 (A)～(E) 選項與「答：」「解析：」 */
+    if((m=l.match(/^###\s+(練習.*)$/))){flush();inEx=true;const [no,t]=scSplit(m[1],/^(練習\s*[A-Za-z\d一二三四五六七八九十]*)\s*[:：、．.]?\s*(.*)$/);out.push({k:"ex",no,t});continue;}
+    if(/^#{1,3}\s/.test(l))inEx=false;
+    if(inEx&&(m=l.match(/^(\d+)[.．、]\s*(.*)$/))){flush();const q={k:"q",n:m[1],stem:m[2],opts:[],ans:[]};let j=i+1;
+      for(;j<lines.length;j++){const t=lines[j].trim();let om;
+        if((om=t.match(/^[(（]([A-E])[)）]\s*(.*)$/))&&!q.ans.length){q.opts.push([om[1],om[2]]);continue;}
+        if(/^(答[:：]|【答】|解析[:：])/.test(t)){q.ans.push(t);continue;}
+        if(!t&&j+1<lines.length&&/^[(（][A-E][)）]/.test(lines[j+1].trim())&&!q.ans.length)continue;
+        break;}
+      out.push(q);i=j-1;continue;}
     if((m=l.match(/^#\s+(.*)$/))){flush();const [no,t]=scSplit(m[1],/^(第\s*[\d一二三四五六七八九十]+\s*[章單元課]+|單元\s*[\d一二三四五六七八九十]+)\s*[:：、．.]?\s*(.*)$/);out.push({k:"ch",no,t,id:"c"+(++ch)});continue;}
     if((m=l.match(/^##\s+(.*)$/))){flush();const [no,t]=scSplit(m[1],/^(第\s*[\d一二三四五六七八九十]+\s*節|\d+\s*[-－–]\s*\d+)\s*[:：、．.]?\s*(.*)$/);out.push({k:"se",no,t,id:"s"+(++se)});continue;}
     if((m=l.match(/^\[\[([^\]\/]+)\]\]$/))&&scBox(m[1].trim())){const name=m[1].trim(),end="[["+"/"+name+"]]";const body=[];let j=i+1;
@@ -1989,12 +2021,26 @@ let SC_TBL=false; /* r68：社會教材的表格一律依內容長度分配欄�
 function scQuiz(h){
   h=h.replace(/<p>(\([A-E]\)[\s\S]*?)<\/p>/g,'<p class="sc-opt">$1</p>');
   return h.replace(/<div class="ho-q">(?:(?!<\/div>)[\s\S])*<\/div>(?:<p class="sc-opt">[\s\S]*?<\/p>)+(?:<div class="ho-ans">[\s\S]*?<\/div>)?/g,m=>`<div class="sc-qb">${m}</div><!--qe-->`);}
+/* r71：練習題排版。題型標記（單選題、多選題、混合題、題組、簡答題、非選題）變成小標籤；選項依長短自動排成 4 欄、2 欄或 1 欄 */
+const SC_QTYPE=/^(?:\*\*)?[（(](單選題|多選題|混合題|題組|簡答題|非選題|選填題)[）)](?:\*\*)?\s*/;
+function scQHTML(p){
+  let stem=p.stem,tag="";const tm=stem.match(SC_QTYPE);if(tm){tag=tm[1];stem=stem.slice(tm[0].length);}
+  const vis=t=>String(t).replace(/\*\*/g,"").length,mx=Math.max(0,...p.opts.map(o=>vis(o[1])));
+  const col=!p.opts.length?"":mx<=8&&p.opts.length>=3?"c4":mx<=20?"c2":"c1";
+  let h=`<div class="sc-qb"><div class="sc-q"><span class="sc-qno">${esc(p.n)}</span><div class="sc-qt">${tag?`<span class="sc-qtag">${esc(tag)}</span>`:""}${inlineMd(stem)}</div></div>`;
+  if(p.opts.length)h+=`<div class="sc-opts ${col}">${p.opts.map(o=>`<div class="sc-o"><span class="sc-ol">(${o[0]})</span><span>${inlineMd(o[1])}</span></div>`).join("")}</div>`;
+  if(!stuView&&p.ans.length)h+=`<div class="sc-ansb">${p.ans.map(a=>{const am=a.match(/^(答[:：]|【答】|解析[:：])\s*(.*)$/);const lab=/解析/.test(am[1])?"解析":"答案";
+    return `<div class="sc-ans"><span class="sc-ans-t">${lab}</span>${am[2]?inlineMd(am[2]):'<span class="sc-ans-e">（待填）</span>'}</div>`;}).join("")}</div>`;
+  return h+`</div><!--qe-->`;}
 function socBodyHTML(x){SC_TBL=true;try{return socBodyHTML0(x);}finally{SC_TBL=false;}}
 function socBodyHTML0(x){
   const parts=socParse(x);if(!parts.length)return "";
   const heads=parts.filter(p=>p.k==="ch"||p.k==="se");let h="";let chN=0;
   if(heads.length>=2)h+=`<div class="sc-toc"><div class="sc-toc-h">目次</div>${heads.map(p=>`<div class="${p.k==="ch"?"t1":"t2"}"><a href="#" data-sc="${p.id}">${p.no?`<span class="n">${esc(p.no)}</span>`:""}${esc(p.t)}</a></div>`).join("")}</div>`;
   parts.forEach(p=>{
+    if(p.k==="ex"){h+=`<div class="sc-exh"><span class="sc-exh-no">${esc(p.no||"練習")}</span>${p.t?`<span class="sc-exh-t">${esc(p.t)}</span>`:""}</div>`;return;}
+    if(p.k==="q"){let qh=scQHTML(p);
+      if(h.endsWith("<!--rd-->")){const i=h.lastIndexOf("<!--rg-->");h=h.slice(0,i)+'<div class="sc-grp">'+h.slice(i+9,-9)+qh+'</div>';}else h+=qh;return;}
     if(p.k==="md"){let mh=scQuiz(mdHTML(x,p.t));
       /* 資料框後面緊接的第一題，和資料框包在一起，列印不分頁拆開 */
       const k=mh.indexOf("<!--qe-->");if(h.endsWith("<!--rd-->")&&mh.startsWith('<div class="sc-qb">')&&k>0){const i=h.lastIndexOf("<!--rg-->");h=h.slice(0,i)+'<div class="sc-grp">'+h.slice(i+9,-9)+mh.slice(0,k)+'</div>';mh=mh.slice(k);}
