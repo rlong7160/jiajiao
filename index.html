@@ -425,11 +425,49 @@
     .ho-h3,.hb-ti .p-h3,.au-free .ho-h3{font-size:10.8pt;margin:6pt 0 2pt}
     .ho-quote{font-size:10pt;padding:2pt 7pt;margin:3pt 0 2pt}.ho-quote .q-src{font-size:8pt}
   }
+  /* r65 社會教材：章／節／小節＋學習目標、重點整理、小辭典、想一想（仿課本編排），配色跟社會主色（綠） */
+  .is-soc{--sc:#2f7a5a;--sc-soft:#e3f1ea;--sc-line:#9cc9b2}
+  .is-soc .sc-body{line-height:1.85;font-size:16px}
+  .is-soc .hb-head{border-bottom-color:var(--sc)}.is-soc .ho-table th{background:var(--sc-soft);border-color:var(--sc-line)}.is-soc .ho-table td{border-color:var(--sc-line)}
+  .sc-toc{margin:18px 0 6px;padding:12px 18px 10px;background:#f6faf8;border:1px solid var(--sc-line);border-radius:8px}
+  .sc-toc-h{font-weight:700;color:var(--sc);letter-spacing:6px;margin-bottom:4px}
+  .sc-toc a{color:inherit;text-decoration:none}.sc-toc a:hover{color:var(--sc);text-decoration:underline}
+  .sc-toc .t1{font-weight:700;margin-top:4px}.sc-toc .t2{padding-left:2.2em;font-size:14.5px;color:#3d4b58}
+  .sc-toc .n{display:inline-block;min-width:4.2em;color:var(--sc)}
+  .sc-ch{display:flex;align-items:center;gap:12px;margin:34px 0 14px;padding:0 0 8px;border-bottom:3px solid var(--sc)}
+  .sc-ch-no{flex:none;background:var(--sc);color:#fff;font-weight:700;font-size:15px;letter-spacing:2px;padding:4px 12px;border-radius:6px}
+  .sc-ch-t{font-family:"Noto Serif TC","PMingLiU",serif;font-size:25px;font-weight:700;letter-spacing:3px;color:#1f3d32}
+  .sc-se{display:flex;align-items:baseline;gap:10px;margin:26px 0 10px;padding-bottom:4px;border-bottom:1px dashed var(--sc-line)}
+  .sc-se-no{flex:none;color:var(--sc);border:1.5px solid var(--sc);font-weight:700;font-size:14px;padding:1px 8px;border-radius:4px}
+  .sc-se-t{font-size:20px;font-weight:700;color:#24443a;letter-spacing:1px}
+  .is-soc .ho-h3{color:var(--sc);font-size:17px;margin:16px 0 4px}
+  .is-soc .ho-h2{border-left-color:var(--sc);color:#24443a}
+  .is-soc .sc-body li::marker{color:var(--sc)}
+  .is-soc .sc-body b{color:#1f5a40;background:linear-gradient(transparent 62%,#fbe7a8 62%)}
+  .sc-box{position:relative;clear:both;margin:16px 0 14px;padding:26px 16px 10px;border-radius:8px;border:1.5px solid;display:flow-root}
+  .sc-box-tag{position:absolute;top:-1px;left:-1px;color:#fff;font-size:12.5px;letter-spacing:2px;padding:2px 12px 3px;border-radius:7px 0 8px 0;font-weight:700}
+  .sc-box>:first-child{margin-top:0}.sc-box p{margin:4px 0}
+  .sc-goal{background:#eef7f2;border-color:#9cc9b2}.sc-goal .sc-box-tag{background:#2f7a5a}
+  .sc-key{background:#fff8e6;border-color:#e2c27a}.sc-key .sc-box-tag{background:#b5832b}
+  .sc-dict{background:#f4f2fa;border-color:#b9b0d8}.sc-dict .sc-box-tag{background:#6a5aa8}
+  .sc-think{background:#eef5fb;border-color:#8fb3d6}.sc-think .sc-box-tag{background:#2f5d8a}
+  .sc-dict .dt{display:flex;gap:10px;margin:3px 0}.sc-dict .dt b{flex:none;color:#4b3d8a;background:none}
+  @media print{
+    .is-soc .sc-body{font-size:10.5pt;line-height:1.6}
+    .sc-toc{break-inside:avoid;margin:8pt 0 4pt;padding:6pt 10pt}.sc-toc .t2{font-size:9.5pt}
+    .sc-ch.pb{break-before:page}
+    .sc-ch{margin:12pt 0 6pt;padding-bottom:4pt;border-bottom-width:2px}.sc-ch-no{font-size:10pt;padding:2pt 7pt}.sc-ch-t{font-size:16pt}
+    .sc-se{margin:10pt 0 4pt}.sc-se-no{font-size:9pt}.sc-se-t{font-size:13pt}
+    .sc-ch,.sc-se,.is-soc .ho-h3{break-after:avoid;page-break-after:avoid}
+    .sc-box{break-inside:avoid;margin:7pt 0;padding:15pt 8pt 4pt;border-width:1px;border-radius:4px}
+    .sc-box-tag{font-size:8pt;padding:1pt 7pt;border-radius:3px 0 5px 0}
+    .sc-toc,.sc-box,.sc-ch-no,.sc-se-no,.is-soc .sc-body b{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r64</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r65</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1119,12 +1157,16 @@ function renderEditor(){
       ed.querySelectorAll("[data-lay]").forEach(b=>b.onclick=()=>{readLayout=b.dataset.lay;localStorage.setItem("jiajiao-read-layout",readLayout);renderEditor();});
       ed.querySelectorAll("[data-stu]").forEach(b=>b.onclick=()=>{stuView=b.dataset.stu==="1";localStorage.setItem("jiajiao-stu",stuView?"1":"0");renderEditor();});
       bindBook(ed);
+      ed.querySelectorAll("[data-sc]").forEach(a=>a.onclick=e=>{e.preventDefault();const t=ed.querySelector("#sc-"+a.dataset.sc);if(t)t.scrollIntoView({behavior:"smooth",block:"start"});});
       return;
     }
     if(libOf(x)==="social")html+=`<div class="grid">
       ${field("title","標題",x.title,"wide")}${field("category","分類",x.category||"","","select:cat")}${field("grade","年級",x.grade,"","select:grade")}
       ${field("tags","標籤（用逗號分隔）",x.tags||"","full","input")}
-      ${field("handout","內容（「## 」開頭是大標題、「### 」是小標題、「- 」條列、「| 」表格）",x.handout||"","full","textarea",'rows="22"')}
+      ${field("handout","內容",x.handout||"","full","textarea",'rows="24"')}
+      <div class="muted full" style="margin:-6px 0 4px;font-size:13px;line-height:1.7">格式：「# 第1章 章名」→ 章（列印時每章從新頁開始）；「## 1-1 節名」或「## 第1節 節名」→ 節；「### 一、小節」→ 小節；有兩個以上章節會自動產生目次。
+        框：「[[學習目標]]」「[[重點整理]]」「[[小辭典]]」（每行「名詞：解釋」）「[[想一想]]」「[[補充]]」，各自一行開頭、「[[/名稱]]」一行結尾。**粗體**＝重要名詞（加底色）；「- 」條列、「| 」表格、「![圖說](教材檔案/檔名.png)」插圖、「答：」開頭的行學生版不顯示。
+        <button class="btn" id="scTpl" type="button" style="margin-left:6px;font-size:12px;padding:2px 8px">插入章節範本</button></div>
       ${field("myNotes","我的重點筆記（學生版不顯示）",x.myNotes,"full","textarea",'rows="6"')}
     </div>`;
     else html+=`<div class="grid">
@@ -1194,6 +1236,9 @@ function renderEditor(){
     const ev=inp.tagName==="SELECT"?"change":"input";
     inp.addEventListener(ev,()=>{x[inp.dataset.k]=inp.value;x.updatedAt=Date.now();save();renderList();});
   });
+  if($("#scTpl"))$("#scTpl").onclick=()=>{const ta=ed.querySelector('[data-k="handout"]');if(!ta)return;
+    if(ta.value.trim()&&!confirm("把章節範本加在內容最後面？"))return;
+    ta.value=(ta.value.trim()?ta.value.replace(/\s*$/,"")+"\n\n":"")+SC_TEMPLATE;ta.dispatchEvent(new Event("input"));ta.focus();};
   $("#delBtn").onclick=()=>{
     const name=x.title||x.name||"這個項目";
     if(!confirm(`確定要刪除「${name}」嗎？`))return;
@@ -1902,13 +1947,42 @@ function skMark(book){
 }
 function skTodo(h){return h.split(TODO).join('<span class="todo">待填</span>');}
 function renderBook(x){return skTodo(renderBook0(x));}
+/* r65：社會教材內容排版（章／節／小節、四種框、自動目次） */
+const SC_BOX={"學習目標":"sc-goal","重點整理":"sc-key","重點":"sc-key","小辭典":"sc-dict","名詞解釋":"sc-dict","想一想":"sc-think","動動腦":"sc-think"};
+function scSplit(t,re){const m=t.match(re);return m?[m[1].replace(/\s+/g,""),m[2].trim()]:["",t.trim()];}
+function socParse(x){
+  const lines=String(x.handout||"").replace(/\r/g,"").split("\n");const out=[];let buf=[];let ch=0,se=0;
+  const flush=()=>{if(buf.length){out.push({k:"md",t:buf.join("\n")});buf=[];}};
+  for(let i=0;i<lines.length;i++){const l=lines[i].trim();let m;
+    if((m=l.match(/^#\s+(.*)$/))){flush();const [no,t]=scSplit(m[1],/^(第\s*[\d一二三四五六七八九十]+\s*[章單元課]+|單元\s*[\d一二三四五六七八九十]+)\s*[:：、．.]?\s*(.*)$/);out.push({k:"ch",no,t,id:"c"+(++ch)});continue;}
+    if((m=l.match(/^##\s+(.*)$/))){flush();const [no,t]=scSplit(m[1],/^(第\s*[\d一二三四五六七八九十]+\s*節|\d+\s*[-－–]\s*\d+)\s*[:：、．.]?\s*(.*)$/);out.push({k:"se",no,t,id:"s"+(++se)});continue;}
+    if((m=l.match(/^\[\[([^\]\/]+)\]\]$/))&&SC_BOX[m[1].trim()]){const name=m[1].trim(),end="[["+"/"+name+"]]";const body=[];let j=i+1;
+      for(;j<lines.length&&lines[j].trim()!==end;j++)body.push(lines[j]);
+      if(j<lines.length){flush();out.push({k:"box",name,t:body.join("\n")});i=j;continue;}}
+    buf.push(lines[i]);}
+  flush();return out;}
+function socBodyHTML(x){
+  const parts=socParse(x);if(!parts.length)return "";
+  const heads=parts.filter(p=>p.k==="ch"||p.k==="se");let h="";let chN=0;
+  if(heads.length>=2)h+=`<div class="sc-toc"><div class="sc-toc-h">目次</div>${heads.map(p=>`<div class="${p.k==="ch"?"t1":"t2"}"><a href="#" data-sc="${p.id}">${p.no?`<span class="n">${esc(p.no)}</span>`:""}${esc(p.t)}</a></div>`).join("")}</div>`;
+  parts.forEach(p=>{
+    if(p.k==="md")h+=mdHTML(x,p.t);
+    else if(p.k==="ch")h+=`<div class="sc-ch${chN++?" pb":""}" id="sc-${p.id}">${p.no?`<span class="sc-ch-no">${esc(p.no)}</span>`:""}<span class="sc-ch-t">${esc(p.t)}</span></div>`;
+    else if(p.k==="se")h+=`<div class="sc-se" id="sc-${p.id}">${p.no?`<span class="sc-se-no">${esc(p.no)}</span>`:""}<span class="sc-se-t">${esc(p.t)}</span></div>`;
+    else{const cls=SC_BOX[p.name];let inner;
+      if(cls==="sc-dict")inner=p.t.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^[-・•]?\s*([^：:]{1,20})[：:]\s*(.*)$/);return m?`<div class="dt"><b>${inlineMd(m[1])}</b><span>${inlineMd(m[2])}</span></div>`:`<p>${inlineMd(l)}</p>`;}).join("");
+      else inner=mdHTML(x,p.t);
+      h+=`<div class="sc-box ${cls}"><div class="sc-box-tag">${esc(p.name)}</div>${inner}</div>`;}
+  });
+  return `<div class="sc-body">${h}</div>`;}
+const SC_TEMPLATE="# 第1章 章名\n[[學習目標]]\n- 能說出……\n- 能理解……\n[[/學習目標]]\n\n## 1-1 節名\n### 一、小節標題\n內文，**重要名詞**會加底色。\n\n[[小辭典]]\n名詞：解釋\n[[/小辭典]]\n\n[[想一想]]\n1. 問題……\n答：……\n[[/想一想]]\n\n[[重點整理]]\n- 重點一\n- 重點二\n[[/重點整理]]\n";
 function renderBook0(x){
   /* r64：社會教材不套國文架構，只有標題、分類與內容 */
   if(libOf(x)==="social"){
     const tg=tagList(x.tags).length?`<div class="hb-tags">${tagList(x.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("")}</div>`:"";
     const mn=(x.myNotes||"").trim()&&!stuView?`<div class="bk-mine"><b>我的重點筆記</b>\n${esc(x.myNotes)}</div>`:"";
-    return `<div class="book is-h${stuView?" stu":""}"><div class="hb-head"><div class="hb-title kai">${esc(x.title||"(未命名)")}</div><div class="hb-meta">${esc([socCat(x),x.grade].filter(Boolean).join("　"))}</div>${tg}</div>`
-      +((x.handout||"").trim()?handoutHTML(x):`<div class="bk-empty">還沒有內容，按「編輯」輸入。</div>`)+mn+`</div>`;}
+    return `<div class="book is-h is-soc${stuView?" stu":""}"><div class="hb-head"><div class="hb-title kai">${esc(x.title||"(未命名)")}</div><div class="hb-meta">${esc([socCat(x),x.grade].filter(Boolean).join("　"))}</div>${tg}</div>`
+      +((x.handout||"").trim()?socBodyHTML(x):`<div class="bk-empty">還沒有內容，按「編輯」輸入。</div>`)+mn+`</div>`;}
   if((x.structure||"").trim()) return renderCollection(x);
   const meta=[x.era,x.author].filter(Boolean).join("・");
   const sub=[x.category&&"【"+x.category+"】",x.genre,x.year&&"寫作："+x.year,x.grade,x.edition,x.volume&&"第"+x.volume+"冊",x.lessonNo&&"第"+x.lessonNo+"課",x.source&&"來源："+x.source].filter(Boolean).join("　");
