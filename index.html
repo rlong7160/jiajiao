@@ -429,7 +429,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r63</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r64</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1121,7 +1121,13 @@ function renderEditor(){
       bindBook(ed);
       return;
     }
-    html+=`<div class="grid">
+    if(libOf(x)==="social")html+=`<div class="grid">
+      ${field("title","標題",x.title,"wide")}${field("category","分類",x.category||"","","select:cat")}${field("grade","年級",x.grade,"","select:grade")}
+      ${field("tags","標籤（用逗號分隔）",x.tags||"","full","input")}
+      ${field("handout","內容（「## 」開頭是大標題、「### 」是小標題、「- 」條列、「| 」表格）",x.handout||"","full","textarea",'rows="22"')}
+      ${field("myNotes","我的重點筆記（學生版不顯示）",x.myNotes,"full","textarea",'rows="6"')}
+    </div>`;
+    else html+=`<div class="grid">
       ${field("title","篇名",x.title,"wide")}${field("author","作者",x.author)}${field("era","朝代",x.era,"","input",'placeholder="如：唐、宋、現代"')}
       ${field("category","分類",x.category||"","","select:cat")}${field("genre","文體",x.genre,"","input",'placeholder="如：散文、古詩、論說"')}${field("grade","年級",x.grade,"","select:grade")}
       ${field("year","寫作年份（可寫「約」「一說」）",x.year||"","full","input",'placeholder="如：227年（蜀漢建興五年）"')}
@@ -1757,7 +1763,7 @@ const GUIDE=new Map(`周鄭交質|「質」是什麼？交換人質為何能代�
 詩經選二|《詩經》的「風」「雅」「頌」有何不同？|〈七月〉的曆法農事、契與商族始祖傳說|西周到春秋的征戍、農事與祭祀|《詩經》與中國詩歌的源頭|國風、小雅、商頌：題材與語氣|言于如|重章疊詠、賦比興、鋪敘時序`.split("\n").map(l=>{const p=l.split("|");return [p[0],p.slice(1)];}));
 const SK_FIELDS=[["author","作者"],["intro","題解"],["basics","基本知識"],["litHistory","文學史知識"],["original","課文"],["zhuyin","注音"],["translation","譯文"],["notes","注釋"],["rhetoric","修辭"],["wordPoints","形音義要點"],["appreciation","鑑賞要點"]];
 function skGuide(x){return GUIDE.get((x.title||"").trim())||["（這一課的關鍵詞或文體）是什麼？","讀懂課文需要的名物、制度、地理","時代背景","文體或流派的演變","（相關的流派、作者或作品）","","結構、敘述、修辭各一點"];}
-function skOn(x){return libOf(x)!=="reading"&&!stuView&&readLayout!=="v";}
+function skOn(x){return !libOf(x)&&!stuView&&readLayout!=="v";}
 function skParent(x){return db.texts.find(c=>c!==x&&(c.structure||"").trim()&&collMembers(c).some(o=>o.t===x));}
 function skFields(x){
   const coll=(x.structure||"").trim();
@@ -1897,6 +1903,12 @@ function skMark(book){
 function skTodo(h){return h.split(TODO).join('<span class="todo">待填</span>');}
 function renderBook(x){return skTodo(renderBook0(x));}
 function renderBook0(x){
+  /* r64：社會教材不套國文架構，只有標題、分類與內容 */
+  if(libOf(x)==="social"){
+    const tg=tagList(x.tags).length?`<div class="hb-tags">${tagList(x.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("")}</div>`:"";
+    const mn=(x.myNotes||"").trim()&&!stuView?`<div class="bk-mine"><b>我的重點筆記</b>\n${esc(x.myNotes)}</div>`:"";
+    return `<div class="book is-h${stuView?" stu":""}"><div class="hb-head"><div class="hb-title kai">${esc(x.title||"(未命名)")}</div><div class="hb-meta">${esc([socCat(x),x.grade].filter(Boolean).join("　"))}</div>${tg}</div>`
+      +((x.handout||"").trim()?handoutHTML(x):`<div class="bk-empty">還沒有內容，按「編輯」輸入。</div>`)+mn+`</div>`;}
   if((x.structure||"").trim()) return renderCollection(x);
   const meta=[x.era,x.author].filter(Boolean).join("・");
   const sub=[x.category&&"【"+x.category+"】",x.genre,x.year&&"寫作："+x.year,x.grade,x.edition,x.volume&&"第"+x.volume+"冊",x.lessonNo&&"第"+x.lessonNo+"課",x.source&&"來源："+x.source].filter(Boolean).join("　");
