@@ -135,6 +135,7 @@
   textarea{resize:vertical;line-height:1.7}
   textarea.serif{font-family:"Noto Serif TC","PMingLiU",serif;font-size:16px}
   .items{overflow:auto;flex:1}
+  .secrow.soc-gh{font-weight:700;font-size:13.5px;padding-left:14px;color:var(--accent);background:var(--accent-soft);border-left-color:var(--accent)}
   .item{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
   .item:hover{background:#f4f7fb}
   .item.sel{background:var(--accent-soft)}
@@ -428,7 +429,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r62</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r63</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -467,6 +468,9 @@
   function apply(off){m().classList.toggle("side-off",off);b().textContent=off?"▶ 選單":"◀ 收合";localStorage.setItem("jiajiao-side-off",off?"1":"0");}
   window.addEventListener("DOMContentLoaded",()=>{apply(localStorage.getItem("jiajiao-side-off")==="1"||(localStorage.getItem("jiajiao-side-off")===null&&window.innerWidth<1000));b().onclick=()=>apply(!m().classList.contains("side-off"));});})();
 const GRADES=["國一","國二","國三","高一","高二","高三"];
+/* r63：社會教材庫分類（地理／歷史／公民／無分類）；沒填或填其他的都算「無分類」 */
+const SOC_CATS=["地理","歷史","公民","無分類"];
+const socCat=t=>{const c=(t.category||"").trim();return SOC_CATS.includes(c)?c:"無分類";};
 const CATEGORIES=["辭賦","樂府詩","古體詩","近體詩","詞","曲","書信","奏議","史傳","史論","論說","寓言","小說"];
 const MAT_TYPES=["講義","學習單","考卷","補充閱讀","其他"];
 const DATA_FILE="家教資料.json";
@@ -643,7 +647,7 @@ function renderFilters(){
   f.innerHTML=`<input id="q" placeholder="搜尋…" value="${esc(filter.q)}">
     <div class="row">${tab==="texts"||tab==="materials"?`<select id="fg">${opts(GRADES,filter.grade,"全部年級")}</select>`:""}
     ${tab==="materials"?`<select id="ft">${opts(MAT_TYPES,filter.type,"全部類型")}</select>`:""}
-    ${tab==="texts"?`<select id="fsort" title="排序"><option value="era" ${filter.sort==="era"?"selected":""}>時代</option><option value="grade" ${filter.sort==="grade"?"selected":""}>年級冊次</option></select><select id="ftag" title="標籤">${opts(allTextTags(LIB),filter.tag,"全部標籤")}</select><select id="fcat" title="分類">${opts(CATEGORIES.concat(["(未分類)"]),filter.cat,"全部分類")}</select>`:""}</div>
+    ${tab==="texts"?`<select id="fsort" title="排序"><option value="era" ${filter.sort==="era"?"selected":""}>時代</option><option value="grade" ${filter.sort==="grade"?"selected":""}>年級冊次</option></select><select id="ftag" title="標籤">${opts(allTextTags(LIB),filter.tag,"全部標籤")}</select><select id="fcat" title="分類">${opts(LIB==="social"?SOC_CATS:CATEGORIES.concat(["(未分類)"]),filter.cat,"全部分類")}</select>`:""}</div>
     <button class="btn primary" id="addBtn">${addLabel}</button>${tab==="texts"?`<button class="btn" id="tocBtn" title="依分類與成文時間排列的目錄">📑 目錄</button>`:""}${tab==="authors"?`<button class="btn" id="fillAuthorsBtn" title="把課文庫裡出現的作者，還沒有資料的都建一筆空白的">從課文庫補上作者</button>`:""}`;
   $("#q").oninput=e=>{filter.q=e.target.value;renderList();};
   if($("#fg"))$("#fg").onchange=e=>{filter.grade=e.target.value;renderList();};
@@ -740,6 +744,7 @@ function eraIdx(e){e=String(e||"");const i=ERA_ORDER.findIndex(n=>e===n||e.start
   if(/周|春秋|戰國/.test(e))return 0;if(/西漢|東漢|兩漢/.test(e))return 2;if(/三國|魏|晉|南朝|北朝|南北/.test(e))return 3;if(/北宋|南宋/.test(e))return 7;if(/日治|臺灣|台灣/.test(e))return 12;
   return 99;}
 function cmpText(a,b){
+  if(libOf(a)==="social"&&libOf(b)==="social"){const d=SOC_CATS.indexOf(socCat(a))-SOC_CATS.indexOf(socCat(b));if(d)return d;}
   if(filter.sort==="grade")return sortTexts(a,b)||(db.texts.indexOf(a)-db.texts.indexOf(b));
   return eraIdx(a.era)-eraIdx(b.era)||(db.texts.indexOf(a)-db.texts.indexOf(b));
 }
@@ -759,7 +764,8 @@ function renderList(){
     if(filter.type&&x.type!==filter.type)return false;
     if(tab==="texts"&&!inLib(x))return false;
     if(tab==="texts"&&filter.tag&&!tagList(x.tags).includes(filter.tag))return false;
-    if(tab==="texts"&&filter.cat&&(filter.cat==="(未分類)"?!!(x.category||"").trim():(x.category||"")!==filter.cat))return false;
+    if(tab==="texts"&&filter.cat&&LIB==="social"){if(socCat(x)!==filter.cat)return false;}
+    else if(tab==="texts"&&filter.cat&&(filter.cat==="(未分類)"?!!(x.category||"").trim():(x.category||"")!==filter.cat))return false;
     if(!q)return true;
     return Object.values(x).some(v=>typeof v==="string"&&v.toLowerCase().includes(q));
   });
@@ -802,6 +808,7 @@ function renderTextTree(el,list){
   if(selId)colls.forEach(c=>{if(collMembers(c).some(o=>o.t.id===selId))openColl.add(c.id);});
   const rows=[];
   const shown=new Set();
+  let lastG=null;const pushTop=x=>{if(LIB==="social"){const g=socCat(x);if(g!==lastG){rows.push(`<div class="secrow soc-gh">${esc(g)}</div>`);lastG=g;}}rows.push(textItemHTML(x,false));};
   const rep=x=>{if((x.structure||"").trim()){const m=collMembers(x);if(m.length)return m.reduce((a,o)=>db.texts.indexOf(o.t)<db.texts.indexOf(a)?o.t:a,m[0].t);}return x;};
   const top=db.texts.filter(x=>inLib(x)&&((x.structure||"").trim()||!memberOf.has(x.id))).sort((a,b)=>{const ra=rep(a),rb=rep(b);return cmpText(ra,rb)||(db.texts.indexOf(a)-db.texts.indexOf(b));});
   top.forEach(x=>{
@@ -809,7 +816,7 @@ function renderTextTree(el,list){
       const mem=collMembers(x);
       const hit=inList.has(x.id), kids=filtering?mem.filter(o=>inList.has(o.t.id)):mem;
       if(!hit&&!kids.length)return;
-      rows.push(textItemHTML(x,false));
+      pushTop(x);
       if(openColl.has(x.id)||(filtering&&kids.length)){
         let last=null;
         (filtering&&!hit?kids:kids).forEach(o=>{
@@ -817,7 +824,7 @@ function renderTextTree(el,list){
           rows.push(textItemHTML(o.t,true));
         });
       }
-    }else if(inList.has(x.id))rows.push(textItemHTML(x,false));
+    }else if(inList.has(x.id))pushTop(x);
   });
   if(!rows.length){el.innerHTML=`<div class="empty">${db.texts.some(inLib)?"找不到符合的項目":LIB==="social"?"還沒有社會教材。按「＋ 新增教材」新增，或用「匯入」匯入。":LIB?"還沒有文本。按「＋ 新增文本」貼上看到的文章，或用「匯入」匯入。":"還沒有資料，按上面的按鈕新增"}</div>`;return;}
   el.innerHTML=rows.join("");
@@ -834,7 +841,7 @@ function renderTextTree(el,list){
 function addNew(){
   const now=Date.now();let x;
   if(tab==="texts"){textMode="edit";}
-  if(tab==="texts")x={id:uid(),title:"",author:"",era:"",category:filter.cat&&filter.cat!=="(未分類)"?filter.cat:"",genre:"",grade:filter.grade||"",edition:"",volume:"",lessonNo:"",original:"",notes:"",intro:"",myNotes:"",tags:"",year:"",updatedAt:now};
+  if(tab==="texts")x={id:uid(),title:"",author:"",era:"",category:LIB==="social"?(filter.cat||"無分類"):filter.cat&&filter.cat!=="(未分類)"?filter.cat:"",genre:"",grade:filter.grade||"",edition:"",volume:"",lessonNo:"",original:"",notes:"",intro:"",myNotes:"",tags:"",year:"",updatedAt:now};
   else if(tab==="authors")x=blankAuthor("");
   else if(tab==="materials")x={id:uid(),title:"",type:filter.type||"講義",grade:filter.grade||"",content:"",files:[],textIds:[],tags:"",updatedAt:now};
   else x={id:uid(),name:"",grade:"",edition:"",note:"",updatedAt:now};
@@ -846,7 +853,7 @@ function addNew(){
 
 function field(k,label,v,cls="",type="input",extra=""){
   if(type==="textarea")return `<label class="${cls}">${label}<textarea data-k="${k}" ${extra}>${esc(v)}</textarea></label>`;
-  if(type.startsWith("select:")){const arr=type==="select:grade"?GRADES:type==="select:cat"?CATEGORIES:MAT_TYPES;return `<label class="${cls}">${label}<select data-k="${k}">${opts(arr,v,type==="select:type"?undefined:"—")}</select></label>`;}
+  if(type.startsWith("select:")){const socC=type==="select:cat"&&LIB==="social";const arr=type==="select:grade"?GRADES:type==="select:cat"?(socC?SOC_CATS:CATEGORIES):MAT_TYPES;return `<label class="${cls}">${label}<select data-k="${k}">${opts(arr,socC?(SOC_CATS.includes(v)?v:"無分類"):v,type==="select:type"||socC?undefined:"—")}</select></label>`;}
   return `<label class="${cls}">${label}<input data-k="${k}" value="${esc(v)}" ${extra}></label>`;
 }
 
@@ -1473,6 +1480,7 @@ function writeYear(t){
   const e=ERA_ORDER[eraIdx(t.era)];return e&&ERA_YEAR[e]!=null?ERA_YEAR[e]:9999;
 }
 function tocGroup(t){
+  if(libOf(t)==="social")return socCat(t);
   const g=String(t.genre||"");
   if(/詩經/.test(g)||t.title==="詩經選")return "詩經選";
   if(/^諸子散文/.test(g))return "諸子選";
@@ -1484,7 +1492,7 @@ function renderTOC(){
   const member=new Set();colls.forEach(c=>collMembers(c).forEach(o=>member.add(o.t.id)));
   const top=db.texts.filter(x=>inLib(x)&&((x.structure||"").trim()||!member.has(x.id)));
   const groups={};top.forEach(t=>{(groups[tocGroup(t)]=groups[tocGroup(t)]||[]).push(t);});
-  const order=TOC_GROUPS.concat(Object.keys(groups).filter(g=>!TOC_GROUPS.includes(g)));
+  const TG=LIB==="social"?SOC_CATS:TOC_GROUPS;const order=TG.concat(Object.keys(groups).filter(g=>!TG.includes(g)));
   const tagsH=t=>tagList(t.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("");
   const row=(t,n,child)=>{const ys=yearShort(t.year);
     return `<div class="toc-row ${child?"child":""}"><span class="toc-n">${n}</span><a href="#" data-open-text="${t.id}">${(t.structure||"").trim()?"📚 ":""}${esc(t.title||"(未命名)")}${(t.handout||"").trim()?" 📝":""}</a><span class="toc-m">${esc([t.author&&t.author.replace(/[（(][^）)]*[）)]/g,""),t.era].filter(Boolean).join("・"))}${ys?"　"+esc(ys):""}</span>${tagsH(t)}</div>`;};
