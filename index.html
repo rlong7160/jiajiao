@@ -279,7 +279,7 @@
   @media print{.ho-table{font-size:12px}.ho-table tr{break-inside:avoid}}
   .fig{margin:10px auto;text-align:center;max-width:440px}.fig.full{max-width:100%}
   .fig.fr,.fig.fl{width:40%;min-width:240px;max-width:360px;margin:4px 0 8px}.fig figcaption{text-wrap:balance}.hb-sec{clear:both}
-  .fig.fr{float:right;clear:right;margin-left:16px}.fig.narrow{width:24%;min-width:150px;max-width:210px}.fig.wide{width:58%;min-width:300px;max-width:560px}.fig.wide img{max-height:none}@media(max-width:700px){.fig.wide{width:auto;min-width:0;max-width:100%}}.fig.fl{float:left;clear:left;margin-right:16px}
+  .fig.fr{float:right;clear:right;margin-left:16px}.fig.narrow{width:24%;min-width:150px;max-width:210px}.fig.wide{width:50%;min-width:280px;max-width:480px}.fig.wide img{max-height:none}@media(max-width:700px){.fig.wide{width:auto;min-width:0;max-width:100%}}.fig.fl{float:left;clear:left;margin-right:16px}
   .hb-basics,.handout,.hb-intro,.ho-tw{display:flow-root}
   @media(max-width:700px){.fig.fr,.fig.fl{float:none;margin:10px auto;width:auto}}
   .hb-basics .ho-h2{margin-top:6px}
@@ -387,7 +387,7 @@
     .ho-quote,.ho-ref{padding:2pt 7pt;margin:3pt 0}.ho-ref.kai{font-size:11pt}
     .ho-sup{margin:7pt 0;padding:15pt 8pt 4pt;border-width:1px;border-left-width:3px;border-radius:4px}.ho-sup-tag{font-size:8pt;padding:1pt 7pt;border-radius:3px 0 5px 0}
     .ho-table{font-size:9pt;line-height:1.4}.ho-table th,.ho-table td{padding:2.5pt 5pt}
-    .fig{max-width:75mm;margin:4pt auto}.fig.fr,.fig.fl{width:40%;min-width:0;max-width:72mm;clear:none}.fig{max-width:110mm}.hb-intro{display:block}.fig-wrap{display:flow-root;break-inside:avoid}.tl-2,.hb-cols,.tr-box,.ho-tw,.hty-wrap{clear:both}.fig.fr{margin:2pt 0 4pt 5mm}.fig.fl{margin:2pt 5mm 4pt 0}.fig img{max-height:85mm}.fig.narrow{width:26%;max-width:44mm}.fig.wide{width:60%;max-width:112mm}.fig.wide img{max-height:235mm}.fig figcaption{font-size:8pt;line-height:1.35;margin-top:1pt}
+    .fig{max-width:75mm;margin:4pt auto}.fig.fr,.fig.fl{width:40%;min-width:0;max-width:72mm;clear:none}.fig{max-width:110mm}.hb-intro{display:block}.fig-wrap{display:flow-root;break-inside:avoid}.tl-2,.hb-cols,.tr-box,.ho-tw,.hty-wrap{clear:both}.fig.fr{margin:2pt 0 4pt 5mm}.fig.fl{margin:2pt 5mm 4pt 0}.fig img{max-height:85mm}.fig.narrow{width:26%;max-width:44mm}.fig.wide{width:52%;max-width:96mm}.fig.wide img{max-height:250mm}.fig figcaption{font-size:8pt;line-height:1.35;margin-top:1pt}
     .hty-wrap{display:none}.hty-p{display:block;writing-mode:horizontal-tb;margin:4pt 0 6pt;padding:6px 10px;border:1px solid #dce3ec;border-radius:4px;background:#fff;font-size:10.5px;line-height:1.25;color:#333;break-inside:avoid;clear:both}
     .hty-vs{display:flex;align-items:flex-start}.hty-vs.up{align-items:flex-end}.hty-vs>div{flex:none;writing-mode:vertical-rl;white-space:nowrap;display:flex;flex-direction:column;justify-content:center}.hty-vs.up>div{text-align:end}.hty-vs i{font-style:normal;color:#666}
     .hty-ps{display:flex;height:14px}.hty-ps span{border-right:1px solid #fff;box-sizing:border-box}.hty-sv{display:block;width:100%;height:10px}
@@ -545,7 +545,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r81</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r82</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1657,7 +1657,7 @@ const IMG_RE=/^!\[([^\]]*)\]\(([^)]+)\)$/;
 function imgHTML(cap,src){
   /* 插圖通例（1209-r53）：預設靠右、文字繞排；「|左」靠左；「|中」置中獨立；「|全」（1209-r72）置中且用滿版寬，給並排多張的寬圖；「|頁」（1209-r80）整頁大圖，列印獨佔一頁 */
   /* 「窄」：直長的圖（肖像等）用較窄的寬度，如「|右窄」「|左窄」 */
-  /* 「寬」（1209-r81）：直長的寬表格圖（年表等）約占六成寬、文字排在旁邊，如「|右寬」「|左寬」 */
+  /* 「寬」（1209-r81）：直長的表格圖（年表等）約占一半寬、文字排在旁邊，如「|右寬」「|左寬」 */
   let side="fr";const fm=String(cap).match(/\|\s*(右|左|中|全|頁|right|left|center|full|page)?\s*(窄|寬)?\s*$/i);
   if(fm&&(fm[1]||fm[2])){side=!fm[1]||/右|right/i.test(fm[1])?"fr":/左|left/i.test(fm[1])?"fl":/全|full/i.test(fm[1])?"full":/頁|page/i.test(fm[1])?"full page":"";if(fm[2]&&side&&side!=="full"&&!/full/.test(side))side+=fm[2]==="寬"?" wide":" narrow";cap=cap.slice(0,fm.index);}
   const safe=/^(https?:|data:image\/)/i.test(src)||!/^[a-z]+:/i.test(src);
