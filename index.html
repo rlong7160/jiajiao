@@ -545,7 +545,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r82</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r83</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1597,7 +1597,7 @@ function mdHTML(x,text){
     if(/^(答[:：]|【答】|解析[:：])/.test(l)){close();if(!stuView)h+=`<div class="ho-ans">${inlineMd(l)}</div>`;return;}
     if((m=l.match(/^>\s?(.*)$/))){close();const qm=m[1].match(/^(《[^》]+》(?:[（(][^）)]*[）)])?)[：:]\s*(.*)$/);h+=`<div class="ho-quote">${qm?`<span class="q-src">${inlineMd(qm[1])}</span>${inlineMd(qm[2])}`:inlineMd(m[1])}</div>`;return;}
     if((m=l.match(/^[-・•]\s*(.*)$/))){if(list!=="ul"){close();h+="<ul>";list="ul";}h+=`<li${/^(\s{2,}|\t)/.test(raw)?' class="li2"':''}>${inlineMd(m[1])}</li>`;return;}
-    if((m=l.match(/^(\d+)[.、．]\s*(.*)$/))){close();h+=`<div class="ho-q"><span class="ho-qn">${m[1]}.</span>${inlineMd(m[2])}</div>`;return;}
+    if((m=l.match(/^(\d{1,3})[.、．](?!\d)\s*(.*)$/))){close();h+=`<div class="ho-q"><span class="ho-qn">${m[1]}.</span>${inlineMd(m[2])}</div>`;return;}
     close();h+=`<p${/[：:]$/.test(l)?' class="ho-lead"':''}>${inlineMd(l)}</p>`;
   });
   flushTl();flushTly();close();
@@ -2051,7 +2051,7 @@ function socParse(x){
     if(/^\[\[教師版\]\]$/.test(l)){flush();out.push({k:"t0"});continue;}
     if(/^\[\[\/教師版\]\]$/.test(l)){flush();out.push({k:"t1"});continue;}
     if(/^#{1,4}\s/.test(l))inEx=false;
-    if(inEx&&(m=l.match(/^(\d+)[.．、]\s*(.*)$/))){flush();const q={k:"q",n:m[1],stem:m[2],opts:[],ans:[]};let j=i+1;
+    if(inEx&&(m=l.match(/^(\d{1,3})[.．、](?!\d)\s*(.*)$/))){flush();const q={k:"q",n:m[1],stem:m[2],opts:[],ans:[]};let j=i+1;
       for(;j<lines.length;j++){const t=lines[j].trim();let om;
         if((om=t.match(/^[(（]([A-E])[)）]\s*(.*)$/))&&!q.ans.length){q.opts.push([om[1],om[2]]);continue;}
         if(/^(答[:：]|【答】|解析[:：])/.test(t)){q.ans.push(t);continue;}
