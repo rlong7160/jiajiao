@@ -547,6 +547,7 @@
   .tr-ch-h{font-size:16.5px;font-weight:700;letter-spacing:1px;color:#2f6d9a;margin:16px 0 4px;break-after:avoid;page-break-after:avoid}
   .tr-raw{font-size:21px;line-height:2;color:#222;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #c9d6e0}.tr-raw p{margin:0 0 .4em;text-indent:2em}
   .tr-ext .ho-table{table-layout:fixed!important}.tr-ext .ho-table th:nth-child(1){width:10%!important}.tr-ext .ho-table th:nth-child(2){width:20%}.tr-ext .ho-table th:nth-child(3){width:40%}.tr-ext .ho-table td:first-child{min-width:0;width:auto}.tr-ext .ho-tw{break-inside:auto!important;page-break-inside:auto!important}
+  .book .pn{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;margin:0 1px}.book.is-v .vb .pn{text-underline-position:left}
   @media print{.book .tr-s.tr-1{columns:auto}} /* 單欄仍是多欄容器時，Chrome 跨頁會把一行切半 */
   @media print{.tr-raw{font-size:12.5pt;line-height:1.9;margin-bottom:6pt;padding-bottom:4pt}}
   @media print{.tr-gh{font-size:12pt;margin:10pt 0 3pt;border-left-width:4px;padding-left:6pt}.tr-ch-h{font-size:10.8pt;margin:7pt 0 2pt}}
@@ -554,7 +555,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r89</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r90</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1454,7 +1455,7 @@ $("#importFile").onchange=async e=>{
     let ch=false;AUTHOR_FIELDS.forEach(k=>{if(a[k]&&!String(ex[k]||"").trim()){ex[k]=String(a[k]);ch=true;}});if(ch){ex.updatedAt=Date.now();aFilled++;}});
   const key=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
   const have=new Set(db.texts.map(key));
-  const fields=["refs","authorNote","appreciation","wordPoints","rhetoric","translation","basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing"];
+  const fields=["refs","authorNote","appreciation","wordPoints","rhetoric","translation","basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing","names"];
   let added=0,tagged=0,replaced=0,skipped=[];const now=Date.now(),touched=new Set(),prevTab=tab,prevSel=selId;
   list.forEach((t,i)=>{
     if(!t||!t.title)return;
@@ -2054,7 +2055,28 @@ function skMark(book){
     while(n&&lv(n)>lv(h)){if(!n.classList.contains("tx"))return;n=n.nextElementSibling;}h.classList.add("tx");});
 }
 function skTodo(h){return h.split(TODO).join('<span class="todo">待填</span>');}
-function renderBook(x){return skTodo(renderBook0(x));}
+/* r90 私名號：x.names 以空白分隔；[方括號] 內才畫線（單字名靠前後文判斷），!開頭＝整串不畫。書名號、篇名號內與「某某第幾」篇名不畫 */
+function properNames(html,names){
+  const list=String(names||"").split(/\s+/).filter(Boolean).map(e=>{const no=e[0]==="!";if(no)e=e.slice(1);
+    let s="",on=false;const r=[];for(const c of e){if(c==="[")on=s.length+1;else if(c==="]"){r.push([on-1,s.length]);on=false;}else s+=c;}
+    return {s,r:no?[]:r.length?r:[[0,s.length]]};}).sort((a,b)=>b.s.length-a.s.length);
+  if(!list.length)return html;
+  const by=new Map(list.map(e=>[e.s,e.r]));
+  const re=new RegExp(list.map(e=>e.s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"g");
+  const tp=document.createElement("template");tp.innerHTML=html;
+  const w=document.createTreeWalker(tp.content,NodeFilter.SHOW_TEXT),nodes=[];let all="",n;
+  while((n=w.nextNode())){if(n.parentElement&&n.parentElement.closest(".nm"))continue;nodes.push([n,all.length]);all+=n.data;}
+  const books=[...all.matchAll(/《[^《》\n]*》|〈[^〈〉\n]*〉/g)].map(m=>[m.index,m.index+m[0].length]);
+  const marks=[];
+  for(const m of all.matchAll(re)){const end=m.index+m[0].length;
+    if(books.some(([a,b])=>m.index>=a&&m.index<b)||/^第[一二三四五六七八九十]/.test(all.slice(end,end+2)))continue;
+    by.get(m[0]).forEach(([a,b])=>marks.push([m.index+a,m.index+b]));}
+  for(let i=nodes.length-1;i>=0;i--){const [node,at]=nodes[i],len=node.data.length;
+    for(let j=marks.length-1;j>=0;j--){const a=Math.max(marks[j][0]-at,0),b=Math.min(marks[j][1]-at,len);if(a>=b)continue;
+      const r=document.createRange();r.setStart(node,a);r.setEnd(node,b);const u=document.createElement("span");u.className="pn";r.surroundContents(u);}}
+  return tp.innerHTML;
+}
+function renderBook(x){return properNames(skTodo(renderBook0(x)),x.names);}
 /* r65：社會教材內容排版（章／節／小節、四種框、自動目次） */
 /* r69：框名稱以「閱讀資料」「新聞節錄」「資料」開頭的（如 閱讀資料一）都是資料框 */
 const scBox=n=>SC_BOX[n]||(/^(閱讀資料|新聞節錄|資料)/.test(n)?"sc-read":"");
