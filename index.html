@@ -555,7 +555,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r91</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r92</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1273,6 +1273,7 @@ function renderEditor(){
       ${field("wordPoints","形音義要點（「## 小標」分組；每行「字：字義」，例句另起一行以「△」開頭；同一個字的各行會併在一起）",x.wordPoints||"","full","textarea",'rows="8"')}
       ${field("appreciation","鑑賞要點（格式同「基本知識」：# 標題、- 條列、| 表格）",x.appreciation||"","full","textarea",'rows="8"')}
       ${isZhuzi(x)||x.coreThought?field("coreThought","核心思想（格式同「鑑賞要點」）",x.coreThought||"","full","textarea",'rows="8"'):""}
+      ${isLunyu(x)||x.practice?field("practice","舉一反三（放其他章句讓學生推論與翻譯；格式同「鑑賞要點」）",x.practice||"","full","textarea",'rows="8"'):""}
       ${field("intro","題解與作者介紹",x.intro,"full","textarea",'rows="6"')}${field("refs","參考文獻（顯示在整篇最下方，一行一筆）",x.refs,"full","textarea",'rows="3"')}${field("authorNote","編者說明（作者欄是「某某編纂」時，顯示在作者區編者名稱下）",x.authorNote,"full","textarea",'rows="3"')}
       ${field("basics","基本知識（文體、時代背景、文學常識等；可用教材內容的格式）",x.basics||"","full","textarea",'rows="8"')}
       ${field("litHistory","文學史知識（文學流派、文體演變、在文學史上的地位等；可用教材內容的格式；補充框：用「[[補充]]」一行開頭、「[[/補充]]」一行結尾框起來；橫向時間軸：「[[時間軸]]」＋每行「年份｜標題｜副標｜說明」；依年數按比例的年表：「[[年表]]」＋「朝｜起年｜迄年｜年號｜皇帝」「事｜年份｜標題｜說明」，空一行結束）",x.litHistory||"","full","textarea",'rows="8"')}
@@ -1456,7 +1457,7 @@ $("#importFile").onchange=async e=>{
     let ch=false;AUTHOR_FIELDS.forEach(k=>{if(a[k]&&!String(ex[k]||"").trim()){ex[k]=String(a[k]);ch=true;}});if(ch){ex.updatedAt=Date.now();aFilled++;}});
   const key=t=>(t.title||"").trim()+"|"+(t.author||"").trim();
   const have=new Set(db.texts.map(key));
-  const fields=["refs","authorNote","appreciation","coreThought","wordPoints","rhetoric","translation","basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing","names"];
+  const fields=["refs","authorNote","appreciation","coreThought","practice","wordPoints","rhetoric","translation","basics","litHistory","zhuyin","handout","title","author","era","category","genre","grade","edition","volume","lessonNo","original","notes","intro","myNotes","structure","tags","year","lib","source","pairing","names"];
   let added=0,tagged=0,replaced=0,skipped=[];const now=Date.now(),touched=new Set(),prevTab=tab,prevSel=selId;
   list.forEach((t,i)=>{
     if(!t||!t.title)return;
@@ -1916,7 +1917,9 @@ const GUIDE=new Map(`周鄭交質|「質」是什麼？交換人質為何能代�
 烏衣巷|「烏衣巷」是什麼地方？「懷古詩」是什麼？|朱雀橋、王謝兩家|中唐與六朝古都金陵|懷古詩|〈烏衣巷〉與〈黃鶴樓〉：今昔之感|斜舊尋|以燕子串連今昔、對偶、不直接議論
 詩經選一|《詩經》是什麼？「六義」是什麼？|十五國風、雅、頌與草木鳥獸名|西周到春秋的社會生活|《詩經》與中國詩歌的源頭|《詩經》與《楚辭》：地域、句式、手法|好思|重章疊詠、賦比興、四言節奏
 詩經選二|《詩經》的「風」「雅」「頌」有何不同？|〈七月〉的曆法農事、契與商族始祖傳說|西周到春秋的征戍、農事與祭祀|《詩經》與中國詩歌的源頭|國風、小雅、商頌：題材與語氣|言于如|重章疊詠、賦比興、鋪敘時序`.split("\n").map(l=>{const p=l.split("|");return [p[0],p.slice(1)];}));
-const SK_FIELDS=[["author","作者"],["intro","題解"],["basics","基本知識"],["litHistory","文學史知識"],["original","課文"],["zhuyin","注音"],["translation","譯文"],["notes","注釋"],["rhetoric","修辭"],["wordPoints","形音義要點"],["appreciation","鑑賞要點"],["coreThought","核心思想"]];
+const SK_FIELDS=[["author","作者"],["intro","題解"],["basics","基本知識"],["litHistory","文學史知識"],["original","課文"],["zhuyin","注音"],["translation","譯文"],["notes","注釋"],["rhetoric","修辭"],["wordPoints","形音義要點"],["appreciation","鑑賞要點"],["coreThought","核心思想"],["practice","舉一反三"]];
+/* 《論語》另有「舉一反三」區塊，排在核心思想下方 */
+function isLunyu(x){return /^論語/.test(x.title||"");}
 /* 諸子選多一個「核心思想」區塊，排在鑑賞要點下方 */
 function isZhuzi(x){return tocGroup(x)==="諸子選"||/^(論語|孟子|老子|莊子|荀子|墨子|韓非子)選/.test(x.title||"");}
 function skGuide(x){return GUIDE.get((x.title||"").trim())||["（這一課的關鍵詞或文體）是什麼？","讀懂課文需要的名物、制度、地理","時代背景","文體或流派的演變","（相關的流派、作者或作品）","","結構、敘述、修辭各一點"];}
@@ -1924,7 +1927,7 @@ function skOn(x){return !libOf(x)&&!stuView&&readLayout!=="v";}
 function skParent(x){return db.texts.find(c=>c!==x&&(c.structure||"").trim()&&collMembers(c).some(o=>o.t===x));}
 function skFields(x){
   const coll=(x.structure||"").trim();
-  return SK_FIELDS.filter(([k])=>k==="coreThought"&&!isZhuzi(x)?false:coll?/^(intro|author|basics|litHistory)$/.test(k):!(/^(basics|litHistory)$/.test(k)&&skParent(x)));
+  return SK_FIELDS.filter(([k])=>k==="coreThought"&&!isZhuzi(x)||k==="practice"&&!isLunyu(x)?false:coll?/^(intro|author|basics|litHistory)$/.test(k):!(/^(basics|litHistory)$/.test(k)&&skParent(x)));
 }
 /* 2＝已填、1＝填了一部分、0＝空白 */
 function skState(x,k){
@@ -2014,7 +2017,8 @@ ${feats}`;
 const SK_HINT={intro:["篇名由來（題目是什麼意思、為何這樣命名）","寫作緣由","相關地圖或示意圖（需要時）"],
   original:["原文"],
   translation:["每行對應原文一句"],notes:["①詞語：解釋（照原文順序，號碼自動標到原文上）"],rhetoric:["①原文詞句：〔修辭名〕例句（說明）；不列類疊"],
-  coreThought:["核心概念（如仁、禮、義）與原文依據","思想主張與時代針對性"]};
+  coreThought:["核心概念（如仁、禮、義）與原文依據","思想主張與時代針對性"],
+  practice:["《論語》其他章句的原文","請學生依上面所學推論章旨並翻譯"]};
 function skGo(k,t){return `<a href="#" class="sk-go" data-fill="${k}">${t}</a>`;}
 /* 某一欄空白時的整塊空結構 */
 function skBlock(x,k,label,sub){
@@ -2208,6 +2212,7 @@ function renderBook0(x){
     const vt=transHTML(x,true); if(vt) h+=`<div class="v-label">${isChaptered(x)?"課文、譯文與字辭":"譯文與字辭"}</div><div class="v-intro">${vt}</div>`;
     if((x.appreciation||"").trim()) h+=`<div class="v-label">鑑賞要點</div><div class="v-intro">${mdHTML(x,x.appreciation)}</div>`;
     if((x.coreThought||"").trim()) h+=`<div class="v-label">核心思想</div><div class="v-intro">${mdHTML(x,x.coreThought)}</div>`;
+    if((x.practice||"").trim()) h+=`<div class="v-label">舉一反三</div><div class="v-intro">${mdHTML(x,x.practice)}</div>`;
     if((x.pairing||"").trim()) h+=`<div class="v-label">對讀建議</div><div class="v-intro">${paraHTML(x.pairing)}</div>`;
     h+=`</div>`;
     if((x.rhetoric||"").trim()) h+=`<div class="tr-h">修辭</div>${rhetoricHTML(x.rhetoric)}`; if((x.wordPoints||"").trim()) h+=`<div class="tr-h">形音義要點</div>${wordPointsHTML(x.wordPoints)}`; /* 直排版：表格橫書，放在直書區外面 */
@@ -2232,6 +2237,8 @@ function renderBook0(x){
     if((x.appreciation||"").trim()) h+=`<div class="hb-sec">鑑賞要點</div><div class="hb-intro hb-basics">${mdHTML(x,x.appreciation)}</div>`;
     if(hasT) h+=skBlock(x,"coreThought","核心思想");
     if((x.coreThought||"").trim()) h+=`<div class="hb-sec">核心思想</div><div class="hb-intro hb-basics">${mdHTML(x,x.coreThought)}</div>`;
+    if(hasT) h+=skBlock(x,"practice","舉一反三");
+    if((x.practice||"").trim()) h+=`<div class="hb-sec">舉一反三</div><div class="hb-intro hb-basics">${mdHTML(x,x.practice)}</div>`;
     if((x.pairing||"").trim()) h+=`<div class="hb-sec">對讀建議</div><div class="hb-intro">${paraHTML(x.pairing)}</div>`;
   }
   const refs=(x.refs||"").trim()?`<div class="hb-sec">參考文獻</div><div class="hb-intro bk-refs">${paraHTML(x.refs)}</div>`:"";
@@ -2309,6 +2316,7 @@ function renderCollection(x){
       }
       if((t.appreciation||"").trim())h+=`<div class="hb-sec">鑑賞要點</div><div class="hb-intro hb-basics">${mdHTML(t,t.appreciation)}</div>`;
       if((t.coreThought||"").trim())h+=`<div class="hb-sec">核心思想</div><div class="hb-intro hb-basics">${mdHTML(t,t.coreThought)}</div>`;
+    if((t.practice||"").trim())h+=`<div class="hb-sec">舉一反三</div><div class="hb-intro hb-basics">${mdHTML(t,t.practice)}</div>`;
       h+=`</div>`;
     });
     h+=`</section>`;
