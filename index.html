@@ -555,7 +555,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r92</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r93</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1237,7 +1237,7 @@ function renderEditor(){
   if(!x){ed.innerHTML=`<div class="empty">從左邊選一個項目，或按「新增」。</div>`;return;}
   let html="";
   if(tab==="texts"){
-    html=`<div class="modebar"><button class="btn ${textMode==="read"?"on":""}" data-mode="read">📖 閱讀</button><button class="btn ${textMode==="edit"?"on":""}" data-mode="edit">✏️ 編輯</button><span class="sp"></span>${textMode==="read"?`<span class="seg"><button data-lay="h" class="${readLayout==="h"?"on":""}">橫排</button><button data-lay="v" class="${readLayout==="v"?"on":""}">直排</button></span> <span class="seg" title="學生版會隱藏答案和我的重點筆記"><button data-stu="0" class="${stuView?"":"on"}">教師版</button><button data-stu="1" class="${stuView?"on":""}">學生版</button></span> <button class="btn" id="printBtn">列印</button>`:""}</div>`;
+    html=`<div class="modebar"><button class="btn ${textMode==="read"?"on":""}" data-mode="read">📖 閱讀</button><button class="btn ${textMode==="edit"?"on":""}" data-mode="edit">✏️ 編輯</button><span class="sp"></span>${textMode==="read"?`<span class="seg"><button data-lay="h" class="${readLayout==="h"?"on":""}">橫排</button><button data-lay="v" class="${readLayout==="v"?"on":""}">直排</button></span> <span class="seg" title="學生版會隱藏答案"><button data-stu="0" class="${stuView?"":"on"}">教師版</button><button data-stu="1" class="${stuView?"on":""}">學生版</button></span> <button class="btn" id="printBtn">列印</button>`:""}</div>`;
     if(textMode==="read"){
       ed.innerHTML=html+renderBook(x);
       ed.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{textMode=b.dataset.mode;renderEditor();});
@@ -1281,7 +1281,6 @@ function renderEditor(){
       ${field("zhuyin","注音標註（在字的右側加小注音；每行：字｜注音，例：脊｜ㄐㄧˊ；同一個字只標原文第一次出現的位置）",x.zhuyin||"","full","textarea",'rows="6" placeholder="脊｜ㄐㄧˊ\n閤｜ㄍㄜˊ\n葺｜ㄑㄧˋ"')}
       ${field("handout","教材內容（接在課文後面，閱讀頁會排版成講義）",x.handout||"","full","textarea",'rows="16" placeholder="## 字音字形\n- 闔門：ㄏㄜˊ，關門\n\n## 課文分析\n[[原文 1]]\n第一段寫……\n\n## 練習題\n1. 下列何者……\n答：(B)"')}
       <p class="muted full" style="margin:-6px 0 4px;font-size:13px">從空結構按「填寫」帶進來的內容，改了才會存；填好一行就把那行的「【待填】」刪掉，留著「【待填】」的行不會出現在學生版和列印。教材格式：「## 」開頭是大標題、「### 」是小標題；空一行分段；「- 」開頭是條列；「1. 」開頭是題號；「&gt; 」開頭是引文框；**粗體**；「答：」開頭的行是答案（學生版會藏起來）；[[原文 2]] 會插入原文第 2 段、[[注釋 ③]] 會插入第 ③ 條注釋，課文改了這裡也會跟著變；插圖寫 ![圖說](教材檔案/檔名.png)（題解裡也可以用）。</p>
-      ${field("myNotes","我的重點筆記（教學重點、易考處；學生版不顯示）",x.myNotes,"full","textarea",'rows="6"')}
     </div>`;
     const mats=db.materials.filter(m=>(m.textIds||[]).includes(x.id));
     if(mats.length)html+=`<h4>相關教材（舊資料）</h4><div class="chips">${mats.map(m=>`<span class="chip"><a href="#" data-goto="${m.id}" style="color:inherit">${esc(m.title||"(未命名)")}</a></span>`).join("")}</div>`;
@@ -2200,7 +2199,6 @@ function renderBook0(x){
   const tagsH=tagList(x.tags).length?`<div class="hb-tags">${tagList(x.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("")}</div>`:"";
   const hasT=(x.original||"").trim(), hasI=(x.intro||"").trim();
   const empty=`<div class="bk-empty">還沒有原文，按「編輯」輸入。</div>`;
-  const mine=(x.myNotes||"").trim()?`<div class="bk-mine"><b>我的重點筆記</b>\n${esc(x.myNotes)}</div>`:"";
   let h=`<div class="book ${readLayout==="v"?"is-v":"is-h"}${libOf(x)==="reading"?" is-lib":""}${stuView?" stu":""}">`;
   if(readLayout==="v"){
     h+=`<div class="vb kai v-main"><div class="v-title">${esc(x.title||"(未命名)")}</div><div class="v-meta">${esc([meta,sub].filter(Boolean).join("　"))}</div>`;
@@ -2242,7 +2240,7 @@ function renderBook0(x){
     if((x.pairing||"").trim()) h+=`<div class="hb-sec">對讀建議</div><div class="hb-intro">${paraHTML(x.pairing)}</div>`;
   }
   const refs=(x.refs||"").trim()?`<div class="hb-sec">參考文獻</div><div class="hb-intro bk-refs">${paraHTML(x.refs)}</div>`:"";
-  return h+memberOfHTML(x)+handoutHTML(x)+refs+(stuView?"":mine)+`</div>`;
+  return h+memberOfHTML(x)+handoutHTML(x)+refs+`</div>`;
 }
 /* ---------- 合輯課文（分章） ---------- */
 function parseStructure(src){
@@ -2323,7 +2321,6 @@ function renderCollection(x){
   });
   if((x.original||"").trim()) h+=`<div class="hb-sec">補充</div><div class="hb-text kai">${paraHTML(x.original,"",x.zhuyin)}</div>`;
   h+=handoutHTML(x);
-  if(!stuView&&(x.myNotes||"").trim()) h+=`<div class="bk-mine"><b>我的重點筆記</b>\n${esc(x.myNotes)}</div>`;
   return h+`</div>`;
 }
 
