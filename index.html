@@ -541,11 +541,16 @@
     .sc-opts{margin-top:3pt;gap:1pt 12pt}.sc-ansb{padding:2pt 6pt}.sc-ans{font-size:9pt}
     .sc-qno,.sc-qtag,.sc-exh-no,.sc-ans-t,.sc-ansb{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
+
+  /* r84 分章選集：節（組標題）＞點（章標題），章下接原文、譯文與注釋 */
+  .tr-gh{font-size:19px;font-weight:700;letter-spacing:2px;color:#1f3d5c;border-left:5px solid #2f6d9a;padding:1px 0 1px 9px;margin:24px 0 8px;break-after:avoid;page-break-after:avoid}
+  .tr-ch-h{font-size:16.5px;font-weight:700;letter-spacing:1px;color:#2f6d9a;margin:16px 0 4px;break-after:avoid;page-break-after:avoid}
+  @media print{.tr-gh{font-size:12pt;margin:10pt 0 3pt;border-left-width:4px;padding-left:6pt}.tr-ch-h{font-size:10.8pt;margin:7pt 0 2pt}}
 </style>
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r83</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r84</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1731,6 +1736,8 @@ function mergeRows(sents,tr,short){
   });
   rows.used=i;return rows;
 }
+/* 分章選集（原文有「### 1.〈…〉」章標題）：不另設「課文」大段，每章原文下方直接接譯文與注釋 */
+const isChaptered=x=>/^#{2,3}\s*\d+[.．、]/m.test(x.original||"")&&!(x.zhuyin||"").trim();
 function transHTML(x,noRh){
   const tr=String(x.translation||"").replace(CIRCLED,"").split(/\n+/).map(t=>t.trim()).filter(Boolean);
   const notes=(x.notes||"").trim(), rh=(x.rhetoric||"").trim(), wp=(x.wordPoints||"").trim();
@@ -1750,7 +1757,7 @@ function transHTML(x,noRh){
   if(byCh.size){let cur=null,body="",nr=0,nc=0;const close=()=>{const cn=cur&&(byCh.get(cur)||"").trim()?byCh.get(cur):"",nl=cn?cn.split(/\n+/).filter(t=>t.trim()).length:0;
       /* 短章（≤4 列或原文 ≤80 字）、沒有注釋的章：不分左右兩欄，由上而下讀 */
       if(body)h+=`<div class="tr-s${nr<=4||nc<=80||!nl?" tr-1":""}">${body}</div>`+(cn?`<div class="tr-notes tr-ch${nl<=3?" tr-1":""}">${notesHTML(cn)}</div>`:"");body="";nr=0;nc=0;};
-    rows.forEach(o=>{if(o.h){close();const c=chOf(o);if(c)cur=c;h+=`<div class="p-h3">${esc(o.h)}</div>`;}else{body+=rowHTML(o);nr++;nc+=String(o.s||"").length;}});close();}
+    rows.forEach(o=>{if(o.h){close();const c=chOf(o);if(c)cur=c;h+=`<div class="${c?"tr-ch-h":"tr-gh"}">${esc(o.h)}</div>`;}else{body+=rowHTML(o);nr++;nc+=String(o.s||"").length;}});close();}
   else h=`<div class="tr-s">`+rows.map(o=>o.h?`<div class="p-h3">${esc(o.h)}</div>`:rowHTML(o)).join("")+`</div>`;
   const endNotes=byCh.size?chNotes.trim():notes;
   const warn=!tr.length||i===tr.length?"":`<div class="muted">※ 原文 ${i} 句、譯文 ${tr.length} 行，數目不同，請在編輯畫面核對。</div>`;
@@ -2159,8 +2166,8 @@ function renderBook0(x){
     if(hasI) h+=`<div class="v-label">題解</div><div class="v-intro">${paraHTML(x.intro)}</div>`;
     if((x.basics||"").trim()) h+=`<div class="v-label">基本知識</div><div class="v-intro">${mdHTML(x,x.basics)}</div>`;
     if((x.litHistory||"").trim()) h+=`<div class="v-label">文學史知識</div><div class="v-intro">${mdHTML(x,x.litHistory)}</div>`;
-    if(hasT) h+=`<div class="v-label">課文</div><div class="v-text">${paraHTML(x.original,"",x.zhuyin)}</div>`;
-    const vt=transHTML(x,true); if(vt) h+=`<div class="v-label">譯文與字辭</div><div class="v-intro">${vt}</div>`;
+    if(hasT&&!isChaptered(x)) h+=`<div class="v-label">課文</div><div class="v-text">${paraHTML(x.original,"",x.zhuyin)}</div>`;
+    const vt=transHTML(x,true); if(vt) h+=`<div class="v-label">${isChaptered(x)?"課文、譯文與字辭":"譯文與字辭"}</div><div class="v-intro">${vt}</div>`;
     if((x.appreciation||"").trim()) h+=`<div class="v-label">鑑賞要點</div><div class="v-intro">${mdHTML(x,x.appreciation)}</div>`;
     if((x.pairing||"").trim()) h+=`<div class="v-label">對讀建議</div><div class="v-intro">${paraHTML(x.pairing)}</div>`;
     h+=`</div>`;
@@ -2175,10 +2182,11 @@ function renderBook0(x){
     if((x.basics||"").trim()) h+=`<div class="hb-sec">基本知識</div><div class="hb-intro hb-basics">${mdHTML(x,x.basics)}</div>`;
     if((x.litHistory||"").trim()) h+=`<div class="hb-sec">文學史知識</div><div class="hb-intro hb-basics">${mdHTML(x,x.litHistory)}</div>`;
     h+=skBlock(x,"litHistory","文學史知識");
-    h+=`<div class="hb-cols solo"><div><div class="hb-sec">課文</div>${hasT?`<div class="hb-text kai">${paraHTML(x.original,"",x.zhuyin)}</div>`:empty}</div>`;
+    const chap=isChaptered(x);
+    h+=chap?"":`<div class="hb-cols solo"><div><div class="hb-sec">課文</div>${hasT?`<div class="hb-text kai">${paraHTML(x.original,"",x.zhuyin)}</div>`:empty}</div>`;
     
-    h+=`</div>`;
-    const ht=transHTML(x); if(ht) h+=`<div class="hb-sec">譯文與字辭</div><div class="hb-intro">${ht}</div>`;
+    h+=chap?"":`</div>`;
+    const ht=transHTML(x); if(ht) h+=`<div class="hb-sec">${chap?"課文、譯文與字辭":"譯文與字辭"}</div><div class="hb-intro">${ht}</div>`;
     const sk=hasT?["translation","notes","rhetoric","wordPoints"].map((k,i)=>skBlock(x,k,["譯文","注釋","修辭","形音義要點"][i],true)).join(""):"";
     if(sk) h+=(ht?"":`<div class="hb-sec sk-sec">譯文與字辭</div>`)+sk;
     if(hasT) h+=skBlock(x,"appreciation","鑑賞要點");
