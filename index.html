@@ -546,13 +546,14 @@
   .tr-gh{font-size:19px;font-weight:700;letter-spacing:2px;color:#1f3d5c;border-left:5px solid #2f6d9a;padding:1px 0 1px 9px;margin:24px 0 8px;break-after:avoid;page-break-after:avoid}
   .tr-ch-h{font-size:16.5px;font-weight:700;letter-spacing:1px;color:#2f6d9a;margin:16px 0 4px;break-after:avoid;page-break-after:avoid}
   .tr-raw{font-size:21px;line-height:2;color:#222;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #c9d6e0}.tr-raw p{margin:0 0 .4em;text-indent:2em}
+  .tr-ext .ho-table{table-layout:fixed!important}.tr-ext .ho-table th:nth-child(1){width:10%!important}.tr-ext .ho-table th:nth-child(2){width:20%}.tr-ext .ho-table th:nth-child(3){width:40%}.tr-ext .ho-table td:first-child{min-width:0;width:auto}.tr-ext .ho-tw{break-inside:auto!important;page-break-inside:auto!important}
   @media print{.tr-raw{font-size:12.5pt;line-height:1.9;margin-bottom:6pt;padding-bottom:4pt}}
   @media print{.tr-gh{font-size:12pt;margin:10pt 0 3pt;border-left-width:4px;padding-left:6pt}.tr-ch-h{font-size:10.8pt;margin:7pt 0 2pt}}
 </style>
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r87</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r88</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1485,7 +1486,7 @@ $("#importFile").onchange=async e=>{
 };
 
 /* ---------- 教材內容（課文直接變成教材） ---------- */
-function inlineMd(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(CIRCLED,'<span class="nm">$1</span>');}
+function inlineMd(t){return esc(t).replace(/&lt;br&gt;/g,"<br>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(CIRCLED,'<span class="nm">$1</span>');}
 function quoteRef(x,kind,arg){
   arg=String(arg||"").trim();
   if(kind==="原文"){const ps=String(x.original||"").split(/\n+/).map(t=>t.trim()).filter(Boolean);const n=parseInt(arg,10);
@@ -1763,9 +1764,10 @@ function transHTML(x,noRh){
   const rows=mergeRows(sents,tr,sents.some(o=>o.h&&chOf(o)),isChaptered(x)),i=rows.used;
   const rowHTML=r=>`<div class="tr-p"><div class="tr-o kai">${markedHTML(r)}</div><div class="tr-t">${esc(r.t.join(""))}</div></div>`;
   const raw=isChaptered(x)?rawChapters(x.original):[];
-  if(byCh.size){let cur=null,body="",nr=0,nc=0;const close=()=>{const cn=cur&&(byCh.get(cur)||"").trim()?byCh.get(cur):"",nl=cn?cn.split(/\n+/).filter(t=>t.trim()).length:0;
+  if(byCh.size){let cur=null,body="",nr=0,nc=0;const close=()=>{/* 注釋區「[[章末]]」以下的內容（如評價表）排在該章注釋後面 */
+      const [notePart,ext=""]=(cur&&byCh.get(cur)||"").split("[[章末]]"),cn=notePart.trim()?notePart:"",nl=cn?cn.split(/\n+/).filter(t=>t.trim()).length:0;
       /* 短章（≤4 列或原文 ≤80 字）、沒有注釋的章：不分左右兩欄，由上而下讀 */
-      if(body)h+=`<div class="tr-s${nr<=4||nc<=80||!nl?" tr-1":""}">${body}</div>`+(cn?`<div class="tr-notes tr-ch${nl<=3?" tr-1":""}">${notesHTML(cn)}</div>`:"");body="";nr=0;nc=0;};
+      if(body)h+=`<div class="tr-s${nr<=4||nc<=80||!nl?" tr-1":""}">${body}</div>`+(cn?`<div class="tr-notes tr-ch${nl<=3?" tr-1":""}">${notesHTML(cn)}</div>`:"")+(ext.trim()?`<div class="tr-ext">${mdHTML(x,ext)}</div>`:"");body="";nr=0;nc=0;};
     rows.forEach(o=>{if(o.h){close();const c=chOf(o);if(c)cur=c;h+=`<div class="${c?"tr-ch-h":"tr-gh"}">${esc(o.h)}</div>`;const rt=raw.shift();if(rt)h+=`<div class="tr-raw kai">${paraHTML(rt)}</div>`;}else{body+=rowHTML(o);nr++;nc+=String(o.s||"").length;}});close();}
   else h=`<div class="tr-s">`+rows.map(o=>o.h?`<div class="p-h3">${esc(o.h)}</div>`:rowHTML(o)).join("")+`</div>`;
   const endNotes=byCh.size?chNotes.trim():notes;
