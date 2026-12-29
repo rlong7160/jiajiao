@@ -552,7 +552,7 @@
 </head>
 <body>
 <header>
-  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r85</span></h1>
+  <h1><span id="sysName">國文備課</span><span id="buildTag" style="font-size:11px;font-weight:normal;color:#7a8794;margin-left:8px" title="如果看到的版本比這個舊，請按 Ctrl+F5 重新整理">版本 1209-r86</span></h1>
   <div class="top-sw" id="topSw"><button data-top="chinese">國文備課</button><button data-top="social">社會備課</button><button data-top="students" class="sep" title="學生、課表為國文與社會共用">學生</button><button data-top="schedule" title="學生、課表為國文與社會共用">課表</button></div>
   <nav>
     <button data-tab="texts" data-s="chinese" class="active">課文庫</button>
@@ -1724,7 +1724,7 @@ function markedHTML(o){
 }
 /* 顯示時合併（1209-r54）：①同一組引號內的句子（如「赤！爾何如？」）合成一列、譯文接在一起；
    ②選集（有「### 1.」章標題的，如論語選）短句併列：同一段相鄰幾句合計不超過 20 字（列印兩欄也不會折行）就放同一列，最多 3 句 */
-const ROW_MAX=20;
+const ROW_MAX=90; /* 分章選集同段相鄰句併列，省版面 */
 function mergeRows(sents,tr,short){
   const rows=[];let i=0;
   const add=(r,o,t)=>{const off=r.s.length;(o.marks||[]).forEach(m=>r.marks.push({...m,at:m.at+off}));r.s+=o.s;r.t.push(t);r.n++;};
@@ -1733,7 +1733,7 @@ function mergeRows(sents,tr,short){
     if(o.h){rows.push(o);return;}
     const t=tr[i++]||"",last=rows[rows.length-1];
     if(last&&!last.h&&last.g===o.g){add(last,o,t);return;}
-    if(short&&last&&!last.h&&last.p===o.p&&last.n<3&&len(last.s+o.s)<=ROW_MAX){add(last,o,t);last.g=o.g;return;}
+    if(short&&last&&!last.h&&last.p===o.p&&len(last.s+o.s)<=ROW_MAX){add(last,o,t);last.g=o.g;return;}
     const r={s:"",marks:[],t:[],n:0,g:o.g,p:o.p};add(r,o,t);r.n=1;rows.push(r);
   });
   rows.used=i;return rows;
